@@ -1,0 +1,134 @@
+icly released      Q/DQ quantizes it, and sparsity without retraining),
+benchmark images. No ethics approval or informed           and the harness is released so that they can be re-tested.
+consent was required.
+
+
+
+8.3 Conflicts of Interest
+                                                           References
+The authors declare no competing interests.
+                                                            1. Kim, M., Choi, J., Yang, H., Kim, J., Song, J., Kang, U.:
+                                                               Prune-then-quantize or quantize-then-prune? Understand-
+                                                               ing the impact of compression order in joint model com-
+                                                               pression. In: International Conference on Learning Repre-
+8.4 Funding                                                    sentations (ICLR) (2026). arXiv:2603.18426
+                                                            2. Yang, J., Shi, R., Wei, D., Liu, Z., Zhao, L., Ke, B., Pfis-
+This research received no external funding.                    ter, H., Ni, B.: MedMNIST v2 - a large-scale lightweight
+                                                               benchmark for 2D and 3D biomedical image classification.
+                                                               Sci. Data 10, 41 (2023). https://doi.org/10.1038/s41597-
+                                                               022-01721-8
+                                                            3. Shin, Y.: Is INT8 portable? A cross-platform measurement
+8.5 CRediT Author Contributions                                study of quantized inference on embedded and automotive
+                                                               accelerators. arXiv:2609.16085 (2026)
+Yibo Zhang: Conceptualization, Methodology, Soft-           4. Szegedi, R., Bukschat, Y., Vetter, M.: A comparative
+                                                               study of neural network performance on the NVIDIA Jet-
+ware, Investigation, Formal analysis, Data curation,           son Orin Nano. IEEE Access 14, 107765-107785 (2026).
+Writing - original draft, Writing - review and editing.        https://doi.org/10.1109/ACCESS.2026.3712902
+Muhammad Syafiq bin Mohd Pozi: Supervision,                 5. Han, K., Wang, Y., Chen, H., Chen, X., Guo, J., Liu,
+Writing - review and editing. Osman B Ghazali:                 Z., Tang, Y., Xiao, A., Xu, C., Xu, Y., Yang, Z.,
+                                                               Zhang, Y., Tao, D.: A survey on vision transformer. IEEE
+Supervision, Writing - review and editing.
+                                                               Trans. Pattern Anal. Mach. Intell. 45(1), 87-110 (2023).
+                                                               https://doi.org/10.1109/TPAMI.2022.3152247
+                                                            6. Jacob, B., Kligys, S., Chen, B., Zhu, M., Tang, M., Howard,
+                                                               A., Adam, H., Kalenichenko, D.: Quantization and train-
+8.6 AI Use Disclosure                                          ing of neural networks for eﬀicient integer-arithmetic-only
+                                                               inference. In: Proceedings of the IEEE Conference on Com-
+                                                               puter Vision and Pattern Recognition (CVPR), pp. 2704-
+An AI coding assistant was used, under direct human            2713 (2018). https://doi.org/10.1109/CVPR.2018.00286
+direction, for three tasks: writing and running the mea-    7. Yuan, Z., Xue, C., Chen, Y., Wu, Q., Sun, G.: PTQ4ViT:
+surement scripts, drafting sections of the manuscript          post-training quantization for vision transformers with
+text, and editing that text for clarity. It had no role        twin uniform quantization. In: European Conference on
+                                                               Computer Vision (ECCV), LNCS, pp. 191-207 (2022).
+in the research design, in choosing what to measure,
+                                                               https://doi.org/10.1007/978-3-031-19775-8_12
+or in deciding what the results mean. Every number          8. Liu, J., Lai, J., Deng, X., Jiang, C., Zheng, N.: H-ViT:
+in this paper is computed by a script from the raw             hardware-friendly post-training quantization for eﬀicient
+measurement files, not transcribed or estimated by the         vision transformer inference. Auton. Intell. Syst. 5, 32
+assistant, and each was re-checked against those files         (2025). https://doi.org/10.1007/s43684-025-00121-0
+                                                            9. Chauhan, A., Tiwari, U., Raj, V.: Post training mixed pre-
+by the human authors before submission. All figures            cision quantization of neural networks using first-order in-
+are programmatically generated from the same files: no         formation. In: Proceedings of the IEEE/CVF International
+generative image model was used at any point. The              Conference on Computer Vision Workshops (ICCVW)
+authors reviewed, and where necessary rewrote, every           (2023). https://doi.org/10.1109/ICCVW60793.2023.00144
+                                                           10. Xie, J., Ding, C., Li, X., et al.: NestQuant:
+sentence, and take full responsibility for the content.        post-training integer-nesting quantization for on-
+No AI system is listed as an author or credited with           device DNN. IEEE Trans. Mob. Comput. (2025).
+any contribution.                                              https://doi.org/10.1109/TMC.2025.3582583
+12                                                                                                                    Y. Zhang et al.
+
+
+11. Abdel-Salam, R., Abdel-Gawad, A.H., Wassal, A.: VLCQ:                 Artificial Intelligence and Control Engineering (2026).
+    post-training quantization for deep neural networks us-               https://doi.org/10.1145/3804601.3804742
+    ing variable length coding. Future Gener. Comput. Syst.           28. Tu, X.-L., Mallik, A., Chen, D., et al.: Unveiling en-
+    (2025). https://doi.org/10.1016/j.future.2024.107654                  ergy eﬀiciency in deep learning: measurement, pre-
+12. He, K., Zhang, X., Ren, S., Sun, J.: Deep resid-                      diction, and scoring across edge devices. In: ACM
+    ual learning for image recognition. In: Proceedings                   Symposium on Edge Computing (SEC) (2023).
+    of the IEEE Conference on Computer Vision and                         https://doi.org/10.1145/3583740.3628442
+    Pattern Recognition (CVPR), pp. 770-778 (2016).                   29. Swaminathan, T.P., Silver, C., Akilan, T.: Benchmarking
+    https://doi.org/10.1109/CVPR.2016.90                                  deep learning models on NVIDIA Jetson Nano for real-time
+13. Dosovitskiy, A., Beyer, L., Kolesnikov, A., Weissenborn,              systems: an empirical investigation. Procedia Comput. Sci.
+    D., Zhai, X., Unterthiner, T., Dehghani, M., Minderer, M.,            (2024). arXiv:2406.17749
+    Heigold, G., Gelly, S., Uszkoreit, J., Houlsby, N.: An image      30. Alqahtani, D.K., Cheema, M.A., Rodriguez, M., et al.: A
+    is worth 16x16 words: transformers for image recognition              comprehensive evaluation of deep learning object detection
+    at scale. In: International Conference on Learning Repre-             models on heterogeneous edge devices. arXiv:2409.16808
+    sentations (ICLR) (2021). arXiv:2010.11929                            (2024)
+14. Liu, Z., Lin, Y., Cao, Y., Hu, H., Wei, Y., Zhang, Z., Lin, S.,   31. Pham, H.V., Tran, T., Le, C.D., et al.: Benchmark-
+    Guo, B.: Swin transformer: hierarchical vision transformer            ing Jetson edge devices with an end-to-end video-
+    using shifted windows. In: Proceedings of the IEEE/CVF                based anomaly detection system. In: Future of Infor-
+    International Conference on Computer Vision (ICCV)                    mation and Communication Conference (FICC) (2023).
+    (2021). https://doi.org/10.1109/ICCV48922.2021.00986                  https://doi.org/10.1007/978-3-031-53963-3_25
+15. Sandler, M., Howard, A., Zhu, M., Zhmoginov, A., Chen,            32. Kolosov, D., Kelefouras, V., Kourtessis, P., et al.:
+    L.-C.: MobileNetV2: inverted residuals and linear bottle-             Anatomy of deep learning image classification and ob-
+    necks. In: Proceedings of the IEEE Conference on Com-                 ject detection on commercial edge devices: a case
+    puter Vision and Pattern Recognition (CVPR), pp. 4510-                study on face mask detection. IEEE Access 10 (2022).
+    4520 (2018). https://doi.org/10.1109/CVPR.2018.00474                  https://doi.org/10.1109/ACCESS.2022.3214214
+16. Shen, D., Wu, G., Suk, H.-I.: Deep learning in medical im-
+                                                                      33. Gafni, T., Karnieli, A., Hanani, Y.: Dual precision quanti-
+    age analysis. Annu. Rev. Biomed. Eng. 19, 221-248 (2017).
+                                                                          zation for eﬀicient and accurate deep neural networks in-
+    https://doi.org/10.1146/annurev-bioeng-071516-044442
+                                                                          ference. In: IEEE/CVF Conference on Computer Vision
+17. Gholami, A., Kim, S., Dong, Z., Yao, Z., Mahoney, M.W.,
+                                                                          and Pattern Recognition Workshops (CVPRW) (2025).
+    Keutzer, K.: A survey of quantization methods for eﬀicient
+                                                                          https://doi.org/10.1109/CVPRW67362.2025.00308
+    neural network inference. arXiv:2103.13630 (2021)
+18. Krishnamoorthi,       R.:    Quantizing      deep    convolu-     34. Ho, N.-D., Jeong, G., Kang, C.-M., et al.: MER-
+    tional networks for eﬀicient inference: a whitepaper.                 SIT: a hardware-eﬀicient 8-bit data format with en-
+    arXiv:1806.08342 (2018)                                               hanced post-training quantization DNN accuracy.
+19. Nagel, M., Fournarakis, M., Amjad, R.A., Bondarenko, Y.,              In: Design Automation Conference (DAC) (2024).
+    van Baalen, M., Blankevoort, T.: A white paper on neural              https://doi.org/10.1145/3649329.3655907
+    network quantization. arXiv:2106.08295 (2021)                     35. Shalby, H.H.Y., Pittorino, F., Palermo, F., et al.: DQT: dy-
+20. Wei, X., Gong, R., Li, Y., Liu, X., Yu, F.: QDrop: randomly           namic quantization training via dequantization-free nested
+    dropping quantization for extremely low-bit post-training             integer arithmetic. In: AAAI Conference on Artificial Intel-
+    quantization. arXiv:2203.05740 (2022)                                 ligence (2025). https://doi.org/10.1609/aaai.v40i30.39717
+21. Han, S., Mao, H., Dally, W.J.: Deep compression: com-
+    pressing deep neural networks with pruning, trained quan-
+    tization and Huffman coding. arXiv:1510.00149 (2015)
+22. Frankle, J., Carbin, M.: The lottery ticket hypothesis: find-
+    ing sparse, trainable neural networks. arXiv:1803.03635
+    (2018)
+23. Touvron, H., Cord, M., Douze, M., Massa, F., Sablayrolles,
+    A., Jegou, H.: Training data-eﬀicient image transformers
+    and distillation through attention. arXiv:2012.12877 (2020)
+24. Zhou, A., Ma, Y., Zhu, J., Liu, J., Zhang, Z., Yuan,
+    K., Sun, W., Li, H.: Learning N:M fine-grained struc-
+    tured sparse neural networks from scratch. In: International
+    Conference on Learning Representations (ICLR) (2021).
+    arXiv:2102.04010
+25. Gondimalla, A., Thottethodi, M., Vijaykumar, T.N.: Eu-
+    reka: eﬀicient tensor cores for one-sided unstructured
+    sparsity in DNN inference. In: IEEE/ACM Interna-
+    tional Symposium on Microarchitecture (MICRO) (2023).
+    https://doi.org/10.1145/3613424.3614312
+26. Sun, Y.-F., Zheng, L., Wang, Q.-G., et al.: Accel-
+    erating sparse deep neural network inference us-
+    ing GPU tensor cores. In: IEEE High Performance
+    Extreme Computing Conference (HPEC) (2022).
+    https://doi.org/10.1109/HPEC55821.2022.9926300
+27. Li, R., Wang, H., Guan, J.-T., et al.: ATA-ViT: an eﬀi-
+    cient vision transformer framework based on adaptive to-
+    ken aggregation and 2:4 structured sparsity. In: Proceed-
+    ings of the 5th International Conference on Computer,
+

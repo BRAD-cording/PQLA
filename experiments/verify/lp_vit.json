@@ -1,0 +1,17 @@
+{
+ "arch": "vit",
+ "fp32": {
+  "bytes_mb": 11.17,
+  "layers": 71,
+  "precision_histogram": {
+   "ERR:AttributeError": 71
+  }
+ },
+ "int8": {
+  "bytes_mb": 11.19,
+  "layers": 71,
+  "precision_histogram": {
+   "ERR:AttributeError": 71
+  }
+ }
+}

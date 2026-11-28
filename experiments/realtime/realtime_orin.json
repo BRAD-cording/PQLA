@@ -1,0 +1,52 @@
+{
+ "device": "Jetson Orin Nano Super",
+ "trt": "10.3.0",
+ "power_mode": "MAXN_SUPER",
+ "note": "compute only (--noDataTransfers), trtexec timing; INT8 omitted because the edge INT8 build fails (see manuscript Sect. 3.4)",
+ "configs": {
+  "r18_fp32": {
+   "min_ms": 0.823486,
+   "max_ms": 1.11237,
+   "mean_ms": 0.836202,
+   "p50_ms": 0.829346,
+   "p95_ms": 0.83374,
+   "p99_ms": 1.05768,
+   "p99.9_ms": 1.10419,
+   "throughput_qps": 1192.29,
+   "source": "trtexec percentiles over the timed iterations"
+  },
+  "r18_fp16": {
+   "min_ms": 0.49292,
+   "max_ms": 0.661072,
+   "mean_ms": 0.509553,
+   "p50_ms": 0.500732,
+   "p95_ms": 0.630066,
+   "p99_ms": 0.635315,
+   "p99.9_ms": 0.655457,
+   "throughput_qps": 1952.46,
+   "source": "trtexec percentiles over the timed iterations"
+  },
+  "vit_fp32": {
+   "min_ms": 0.831787,
+   "max_ms": 0.84729,
+   "mean_ms": 0.839302,
+   "p50_ms": 0.839355,
+   "p95_ms": 0.843018,
+   "p99_ms": 0.844727,
+   "p99.9_ms": 0.846863,
+   "throughput_qps": 1186.65,
+   "source": "trtexec percentiles over the timed iterations"
+  },
+  "vit_fp16": {
+   "min_ms": 0.52887,
+   "max_ms": 0.618286,
+   "mean_ms": 0.537415,
+   "p50_ms": 0.5354,
+   "p95_ms": 0.539551,
+   "p99_ms": 0.61377,
+   "p99.9_ms": 0.616882,
+   "throughput_qps": 1849.87,
+   "source": "trtexec percentiles over the timed iterations"
+  }
+ }
+}

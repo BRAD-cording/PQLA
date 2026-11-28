@@ -1,0 +1,148 @@
+{
+ "device": "NVIDIA GeForce RTX 4090 D",
+ "budgets": {
+  "30": 33.333333333333336,
+  "60": 16.666666666666668,
+  "120": 8.333333333333334
+ },
+ "configs": {
+  "r18_fp32": {
+   "n": 3000,
+   "p50_ms": 0.4065279960632324,
+   "p95_ms": 0.43724799156188965,
+   "p99_ms": 0.43827199935913086,
+   "p999_ms": 0.43929600715637207,
+   "max_ms": 0.4599680006504059,
+   "mean_ms": 0.4098142241239548,
+   "cv_pct": 2.0896397998248912,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 73088052,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 49684,
+    "achieved_fps": 2482.4,
+    "ms_per_inference": 0.403
+   }
+  },
+  "r18_fp16": {
+   "n": 3000,
+   "p50_ms": 0.13523200154304504,
+   "p95_ms": 0.14643199741840363,
+   "p99_ms": 0.1464959979057312,
+   "p999_ms": 0.14672074306011215,
+   "max_ms": 0.17817600071430206,
+   "mean_ms": 0.14028171688318253,
+   "cv_pct": 4.031364511725577,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 22525084,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 150076,
+    "achieved_fps": 7501.6,
+    "ms_per_inference": 0.133
+   }
+  },
+  "r18_int8": {
+   "n": 3000,
+   "p50_ms": 0.0942080020904541,
+   "p95_ms": 0.10239999741315842,
+   "p99_ms": 0.10239999741315842,
+   "p999_ms": 0.10239999741315842,
+   "max_ms": 0.13312000036239624,
+   "mean_ms": 0.09713204261412223,
+   "cv_pct": 3.982940982018687,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 11599260,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 216154,
+    "achieved_fps": 10805.5,
+    "ms_per_inference": 0.093
+   }
+  },
+  "vit_fp32": {
+   "n": 3000,
+   "p50_ms": 0.20377600193023682,
+   "p95_ms": 0.22118400037288666,
+   "p99_ms": 0.22118400037288666,
+   "p999_ms": 0.22220799326896667,
+   "max_ms": 0.2519040107727051,
+   "mean_ms": 0.20617425054808458,
+   "cv_pct": 2.8075022577026867,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 11165540,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 96823,
+    "achieved_fps": 4840.4,
+    "ms_per_inference": 0.207
+   }
+  },
+  "vit_fp16": {
+   "n": 3000,
+   "p50_ms": 0.13212800025939941,
+   "p95_ms": 0.14336000382900238,
+   "p99_ms": 0.1443839967250824,
+   "p999_ms": 0.1536010312885048,
+   "max_ms": 0.22012799978256226,
+   "mean_ms": 0.1362179811845223,
+   "cv_pct": 4.182661625300768,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 6697532,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 154006,
+    "achieved_fps": 7699.2,
+    "ms_per_inference": 0.13
+   }
+  },
+  "vit_int8": {
+   "n": 3000,
+   "p50_ms": 0.20684799551963806,
+   "p95_ms": 0.2242559939622879,
+   "p99_ms": 0.2242559939622879,
+   "p999_ms": 0.2242559939622879,
+   "max_ms": 0.2549760043621063,
+   "mean_ms": 0.21112592908243338,
+   "cv_pct": 3.6277996602843023,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 11177420,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 97616,
+    "achieved_fps": 4880.0,
+    "ms_per_inference": 0.205
+   }
+  }
+ }
+}

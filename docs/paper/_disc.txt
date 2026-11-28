@@ -1,0 +1,108 @@
+                                             0.9, the run has not quantized the weights and its
+this device.
+                                                                      latency says nothing about INT8.
+    On the edge device (Jetson Orin Nano Super,                    3. If the ratio is near one, rebuild through ex-
+MAXN_SUPER, trtexec, 2000 inferences, compute                         plicit Q/DQ. On the same GPU, runtime and ISA,
+only) ResNet-18 reaches p99 = 1.06 ms in FP32 and                     the implicit route left one transformer in FP32 while
+0.64 ms in FP16, the ViT 0.85 ms and 0.61 ms: a slack                 the explicit route quantized it; do not conclude that
+of 31x against the 33.3 ms budget, so at most 1% of                   the architecture cannot be quantized.
+frames can miss a 30 FPS deadline. Adding the                      4. Measure end-to-end at least once. Preprocess-
+end-to-end preprocessing of Sect. 4.6 (1.96 ms p95 for                ing was small here (3–5%), but that is a property of
+ResNet-18 FP16) does not change that.                                 28×28 inputs; at 224×224 the same pipeline could
+    What limits a sustained edge deployment is there-                 invert the ranking.
+fore not per-frame latency but two other quantities we             5. Treat sparsity as requiring retraining, not as
+report: energy per inference (Sect. 4.6) and the thermal              a free third rung.
+steady state, where a 600 s soak drives the module to
+61% of its nominal clock. A 39% clock reduction is in-               Relation to portability findings. [3] reports that
+visible in a cold-start median and is what a real-time            the INT8 speedup sign is an ISA property and that
+budget must absorb. INT8 is not part of this picture              outputs are not portable across differing integer kernels.
+because, as Sect. 3.4 records, the edge device could not          Our ViT case adds a failure that their control set does
+build an INT8 engine at all: the calibrator aborts with           not cover: a GPU-class runtime on a supported ISA,
+an illegal memory access on both the MinMax and the               with scales present, where no weights end up quantized.
+entropy path.                                                     The practical implication is that “portable scales” is not
+10                                                                                                      Y. Zhang et al.
+
+
+suﬀicient for a trustworthy INT8 claim; an engine-size       most datasets but not for BreastMNIST or RetinaM-
+assertion is needed as well.                                 NIST; the equivalence margin is one percentage point,
+    What the ViT case indicates. The control bat-            and no smaller margin is claimed. Edge runs use a single
+tery puts the cause at the level of the path, not the        seed.
+architecture: the implicit calibration route returns an          Study design. The speedup and accuracy crite-
+all-FP32 engine, an entropy calibrator does not change       ria were settled after a 10-epoch pilot rather than pre-
+that, and the explicit Q/DQ route quantizes the same         registered, and the seed aggregation is descriptive: clus-
+network to 206 INT8 tensors. We therefore do not claim       tering by dataset leaves every conclusion unchanged,
+a hardware or architectural law; we claim a failure mode     but the reported intervals are spreads across runs, not
+of one automated route that raises no error, plus the        population intervals over datasets.
+check that exposes it.
+    Threats to the accuracy statement. Nine runs
+per cell bound the typical effect to a few tenths of a       7 Conclusion
+point, which rules out the degradation usually feared
+from INT8 on these datasets. The equivalence margin          Compression pays off, but not along the ladder prac-
+was fixed after a pilot rather than pre-registered, and      titioners expect. On a workstation GPU and a Jetson-
+the intervals are spreads across runs rather than sam-       class device, FP16 delivered every gain we could defend
+pling intervals over datasets; we therefore report equiv-    — 2.94×/2.57×/1.39× on three architectures, 1.60×
+alence at that stated margin, conditional on these fixed     with 58% lower energy on the edge — while INT8 was
+test splits.                                                 a large win for the CNNs (4.06×) and, for the ViT, an
+                                                             engine that had not been quantized at all: same
+                                                             size, same logits. The accuracy cost we could detect
+                                                             was negligible (no comparison survived BH correction,
+                                                             largest change 0.30 pp), which we report as an absence
+6 Limitations                                                of detected difference rather than as equivalence.
+                                                                 What makes the ViT case actionable is that the fail-
+Hardware and toolchain. Four device units cover-
+                                                             ure is not in the architecture. Under an explicit sym-
+ing two SM generations and two TensorRT versions, all
+                                                             metric Q/DQ graph the same network quantizes to 206
+from one vendor; no datacentre-class accelerator was
+                                                             INT8 tensors at 0.38× the FP32 engine size, and an
+available, and different runtimes may reorder our con-
+                                                             entropy calibrator leaves the implicit path no better;
+clusions. Board power is measured at the module rather
+                                                             so the silent no-op belongs to the implicit calibration
+than the wall, so absolute energy figures are not com-
+                                                             path, not to transformers. The transferable artifacts are
+parable across setups.
+                                                             therefore two: report size(INT8)/size(FP32) before
+    Asymmetry between the two controls. The
+                                                             reporting an INT8 speedup, and when it comes back
+explicit Q/DQ evidence exists for the ViT only: the
+                                                             near one, build the network through explicit Q/DQ in-
+ResNet-18 Q/DQ graph was rejected by the TensorRT
+                                                             stead of trusting the flag.
+parser at a convolution weight dequantiser, so the CNN
+side of the comparison rests on the implicit path. The
+entropy-calibrator control is reported as an engine-size
+ratio without a layer-by-layer dump.
+    Model family. Two ResNets and a compact trans-           8 Statements and Declarations
+former family; we add three standard timm models for
+the engine audit only, so the accuracy and latency re-       8.1 Data Availability
+sults do not cover DeiT or Swin at full scale. No re-
+trained 2:4 model was produced, so the sparsity section      All datasets are public MedMNIST v2 subsets (CC
+is a cheap-path control rather than a verdict on spar-       BY 4.0; DermaMNIST is CC BY-NC 4.0), obtained
+sity.                                                        through the oﬀicial medmnist package. No new hu-
+    Measurement scope. Latencies are specific to             man or animal data were collected. Derived artifacts
+28×28 inputs and to TensorRT 10.16.1.11 (worksta-            (per-configuration measurement JSON plus manifest.
+tion) and 10.3.0 (edge); preprocessing’s 3–5% share is       json files recording file SHA-256, code hash, and
+a property of this input size, and would not transfer to     environment versions) are retained in the project
+224×224.                                                     repository; the harness, the raw measurement files
+    Statistical scope. Six to nine paired runs per cell      and the manuscript sources are publicly available
+bound the detectable effect to a few tenths of a point for   at https://github.com/BRAD-cording/PQLA (the
+When Does Compression Pay Off?                                                                                          11
+
+
+PQLA, for Precision Ladder Audit, harness), and a          8.7 Reproducibility Note
+release archive will be deposited with a DOI upon
+acceptance.                                                Latency figures are machine- and version-specific (Ten-
+                                                           sorRT 10.16.1.11 on the workstation, 10.3.0 on the edge
+                                                           device, CUDA 12.x). Absolute numbers will shift on
+                                                           other hardware. The claims intended for transfer are
+8.2 Ethics                                                 the qualitative relationships (the FP16 gain, the im-
+                                                           plicit INT8 path leaving the ViT in FP32 while explicit
+This study uses only de-identified, publicly released      Q/DQ quantizes it, and sparsity without retraining),
+benchmark images. No ethics approval or informed           and the harness is released so that they can be re-tested.
+consent was required.
+
+
+
+8.3 Conflicts of Interest
+                                                           

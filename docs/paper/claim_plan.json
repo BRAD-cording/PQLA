@@ -2,7 +2,7 @@
  "schema": "light.paper_claims.v1",
  "project": "pqqp-overlap deployment audit",
  "draft_path": "docs/paper/01-draft.md",
- "draft_sha256": "567bb1c93bb51290c20aad29db3caf717e1dfe277f6d7d2364adbf89b31593f5",
+ "draft_sha256": "2995938d10e36d24bc475148182243ca02a6a747607d31d83774b205f8411a84",
  "venue": {
   "name": "Journal of Real-Time Image Processing (JRTIP, Springer) - primary target",
   "requirements_source": "https://link.springer.com/journal/11554/aims-and-scope (checked 2026-11-28); 12-page double-column limit",
@@ -245,7 +245,7 @@
   },
   {
    "claim_id": "C5",
-   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end\nlatency.",
+   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, preprocessing being only 3-5% of end-to-end\nlatency.",
    "locator": "docs/paper/01-draft.md",
    "claim_type": "RESULT",
    "evidence_claim_ids": [
@@ -377,7 +377,7 @@
   },
   {
    "claim_id": "C9",
-   "text": "for every vision transformer we built it silently returns an FP32 engine - size unchanged, zero INT8\ntensors.",
+   "text": "the implicit calibration path produces an engine with no quantized\nweights for this ViT topology",
    "locator": "docs/paper/01-draft.md",
    "claim_type": "RESULT",
    "evidence_claim_ids": [
@@ -410,7 +410,7 @@
   },
   {
    "claim_id": "C10",
-   "text": "the same network under an explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
+   "text": "explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
    "locator": "docs/paper/01-draft.md",
    "claim_type": "RESULT",
    "evidence_claim_ids": [

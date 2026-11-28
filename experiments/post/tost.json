@@ -1,0 +1,170 @@
+{
+ "margin": 0.01,
+ "alpha": 0.05,
+ "n_cells": 18,
+ "n_equivalent": 17,
+ "cells": [
+  {
+   "dataset": "bloodmnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 3.2479132157598516e-05,
+   "se": 9.041807728133189e-05,
+   "tost_p": 2.5615570990840704e-14,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "bloodmnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": 0.0007307804735457446,
+   "se": 0.00046982611132189,
+   "tost_p": 3.089319928039475e-06,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "breastmnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 0.0007122507122507097,
+   "se": 0.0007122507122507097,
+   "tost_p": 5.676242135735855e-07,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "breastmnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": -0.001068376068376083,
+   "se": 0.0034783804692520744,
+   "tost_p": 0.025085964195548094,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "dermamnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 5.541701302300448e-05,
+   "se": 0.00015427443510196084,
+   "tost_p": 1.8656913916942042e-12,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "dermamnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": -0.0010806317539484394,
+   "se": 0.000967261061199584,
+   "tost_p": 0.00012592135413280747,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "octmnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 0.0,
+   "se": 0.00016666666666666682,
+   "tost_p": 3.3075764349632664e-12,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "octmnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": -0.0030000000000000027,
+   "se": 0.001966384160500352,
+   "tost_p": 0.008108713529516365,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "organcmnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 2.704749540193162e-05,
+   "se": 5.281192304924513e-05,
+   "tost_p": 3.4602156635521197e-16,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "organcmnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": -0.00018257059396298292,
+   "se": 0.00019308672564573165,
+   "tost_p": 2.7813059744197233e-08,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "pathmnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 3.095017022593084e-05,
+   "se": 6.87727825542839e-05,
+   "tost_p": 2.868768609970304e-15,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "pathmnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": -0.001578458681522732,
+   "se": 0.0017874627670689802,
+   "tost_p": 0.002641388461273819,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "pneumoniamnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 0.0,
+   "se": 0.00026709401709401615,
+   "tost_p": 1.4210310705919937e-10,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "pneumoniamnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": 0.0,
+   "se": 0.000827560544061411,
+   "tost_p": 3.4270623331833505e-05,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "retinamnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": 0.0005555555555555561,
+   "se": 0.0005555555555555561,
+   "tost_p": 7.276054241470825e-08,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "retinamnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": 0.0020833333333333446,
+   "se": 0.007455888798646192,
+   "tost_p": 0.1684488083679006,
+   "equivalent_at_1pp": false
+  },
+  {
+   "dataset": "tissuemnist",
+   "precision": "fp16",
+   "n": 9,
+   "mean_delta": -7.755217146079542e-05,
+   "se": 3.1132828773013616e-05,
+   "tost_p": 4.644905496588962e-18,
+   "equivalent_at_1pp": true
+  },
+  {
+   "dataset": "tissuemnist",
+   "precision": "int8",
+   "n": 6,
+   "mean_delta": -0.0011632825719120239,
+   "se": 0.00043705537901377116,
+   "tost_p": 2.7364386432360277e-06,
+   "equivalent_at_1pp": true
+  }
+ ]
+}

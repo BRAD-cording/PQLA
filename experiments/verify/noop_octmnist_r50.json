@@ -1,0 +1,22 @@
+{
+ "arch": "r50",
+ "data": "octmnist",
+ "ckpt": "checkpoints/octmnist_r50_s0_i28_e30.pt",
+ "fp32": {
+  "bytes": 118273836,
+  "int8_log_lines": 0,
+  "sample_int8_logs": []
+ },
+ "int8": {
+  "bytes": 24452804,
+  "int8_log_lines": 3050,
+  "sample_int8_logs": [
+   "INT8 Inference Tensor scales and zero-points: input scale and zero-point Quantization(scale: {0.0305514,}, zero-point: {0,})",
+   "INT8 Inference Tensor scales and zero-points: /conv1/Conv_output_0 scale and zero-point Quantization(scale: {0.0461012,}, zero-point: {0,})",
+   "INT8 Inference Tensor scales and zero-points: /relu/Relu_output_0 scale and zero-point Quantization(scale: {0.0461012,}, zero-point: {0,})"
+  ]
+ },
+ "max_abs_diff": 2.5512218475341797,
+ "top1_agreement": "8/8",
+ "int8_effective": true
+}

@@ -1,0 +1,133 @@
+{
+ "dir": "experiments/batcharch9",
+ "n_files": 27,
+ "files": {
+  "bloodmnist_r18.json": {
+   "sha256": "b7a9c87378182196881c888b78bd60919e67300dfa7a54612e4dc3c61b6aec6a",
+   "bytes": 1885
+  },
+  "bloodmnist_r50.json": {
+   "sha256": "7baa2aa8b95c48440836204b25a448258b131fed721161ae996bc0eb16fe7545",
+   "bytes": 1888
+  },
+  "bloodmnist_vit.json": {
+   "sha256": "563158c5497cf7213794320b115e53aade74461ec4a45cb876cc6f88ac751024",
+   "bytes": 1887
+  },
+  "breastmnist_r18.json": {
+   "sha256": "5299b77a022f8c2acb46c0819f4863b173a4cd1bde57c1fa51813e03cd6ce5fc",
+   "bytes": 1894
+  },
+  "breastmnist_r50.json": {
+   "sha256": "d1848a097a2ac971e034c9b02348c1becbe0ebc9b14009f10394a1587a672c95",
+   "bytes": 1885
+  },
+  "breastmnist_vit.json": {
+   "sha256": "475d683b79590bc5e74c066a5aa47ea86e3340cb0ae92b8ac407aed6c80ca8d0",
+   "bytes": 1888
+  },
+  "dermamnist_r18.json": {
+   "sha256": "84769ab498fa0fcdf2b15ef822ec6175cd1ff667c966dfd05fc52d0948c3cc05",
+   "bytes": 1894
+  },
+  "dermamnist_r50.json": {
+   "sha256": "6bd1ea6ecc942781c1f7d5bae6bcb3c2646dd55eb7e6dbc2411f6d93002e6eaf",
+   "bytes": 1886
+  },
+  "dermamnist_vit.json": {
+   "sha256": "fcc7e516682a78bfdd1e60581562da1685798f3e8fb9bdfd0724926c76a9456b",
+   "bytes": 1887
+  },
+  "octmnist_r18.json": {
+   "sha256": "0869174636ad205b888505fbaf617282ef083a351aaf1cbbbb5c367a8752c6d9",
+   "bytes": 1890
+  },
+  "octmnist_r50.json": {
+   "sha256": "66080e4bd61be9cb479301bd964f980a163122ada04c0021c1d80d6825b261b2",
+   "bytes": 1886
+  },
+  "octmnist_vit.json": {
+   "sha256": "87d0c0b7aa394a46694b22692813581c45a9dd2a38d13b9ef4fa102b669f11da",
+   "bytes": 1880
+  },
+  "organcmnist_r18.json": {
+   "sha256": "6a0584edbc3abcccb6a9dd3631ad3d75e42eb59d22bb0173e6e847a76aa9d982",
+   "bytes": 1887
+  },
+  "organcmnist_r50.json": {
+   "sha256": "bb64c7be8f788618bae75f2f7aa7655d2398e32a1a2531500c141da867bbba96",
+   "bytes": 1891
+  },
+  "organcmnist_vit.json": {
+   "sha256": "1b9099f061529b20521aedd56b9573fb81b0d0ffd559f709ca6f9b8f42738da7",
+   "bytes": 1887
+  },
+  "pathmnist_r18.json": {
+   "sha256": "ed1da029d8019eab47628f93c3eb2fc23604c1b189a5a55529390cadd0e58456",
+   "bytes": 1887
+  },
+  "pathmnist_r50.json": {
+   "sha256": "862b82ce38cb342098dde4093b6961c482f9d3900044a6448edc011ff5a6f5f8",
+   "bytes": 1882
+  },
+  "pathmnist_vit.json": {
+   "sha256": "95e9374b46f1bc142c005ed2fb0c31d2381677f1355b14ac6754b5c8e6d339fc",
+   "bytes": 1886
+  },
+  "pneumoniamnist_r18.json": {
+   "sha256": "1be99091f65d16e965810b9e09c3386e5ff0ebf1f6b55e083826fd030d6d1cae",
+   "bytes": 1892
+  },
+  "pneumoniamnist_r50.json": {
+   "sha256": "7d80073f1f2b2b1d3f2d391403d91d799fe72896be8336855e233f021f1bc50b",
+   "bytes": 1896
+  },
+  "pneumoniamnist_vit.json": {
+   "sha256": "5517d8d62275de6c79cd5cd7c5884ade7d471ce93dd31c6f215b3592fad7457c",
+   "bytes": 1893
+  },
+  "retinamnist_r18.json": {
+   "sha256": "c0e2fcf5eef6adfd2204144626147747c5361a9a9fb9a164193d434484760c92",
+   "bytes": 1894
+  },
+  "retinamnist_r50.json": {
+   "sha256": "cb7b7f59cfc83d5f0131997ab0801f6c52140199a96fa11824bf8c6c1f4e0b13",
+   "bytes": 1888
+  },
+  "retinamnist_vit.json": {
+   "sha256": "aeb9295716cae51c102ddf102402e7cad9619035f288cad0ee452db985fee004",
+   "bytes": 1884
+  },
+  "tissuemnist_r18.json": {
+   "sha256": "64ea28d346ce17414d570938a87dd99cd6fae5dc30beea658ad66b383d34bf2b",
+   "bytes": 1888
+  },
+  "tissuemnist_r50.json": {
+   "sha256": "df89c423d12dd43d62ac8247e9e7463bcfb89e985c461ea3f57951a89d59d661",
+   "bytes": 1886
+  },
+  "tissuemnist_vit.json": {
+   "sha256": "598c86abc4ab0c3ec1cb248d6bc1f6863aad002f4778767e2fde87f383e0a381",
+   "bytes": 1888
+  }
+ },
+ "code_sha256": {
+  "code/deploy_sweep.py": "01cafa4082c03031d45ce2b35b8bd50dce8990809c3420d6dd6a21ef4aa228b1",
+  "code/verify_int8.py": "7d72ecc4a6da960132290ca45ee0786235dd9e94676c8c5d42c2fc62342a22b5",
+  "code/analyze_stats.py": "9f40db13a2ad7addfb576495e7387612a9affc809215ffd22328656a6832feac",
+  "code/build_tables.py": "6ef659ea5dab552de54ede0611559547473d3c41579a0f201c751207f2e89fc0",
+  "code/analyze_repeat.py": "aad13a99474976a4883ce14eeb2af41c17fee458e90b01057d80b95bacf3abab",
+  "code/check_batch_noop.py": "ad871097da8d736557a07451e0c8bfb3377fd421dec1d4a0b9d254a5c5150f5d",
+  "code/compare_norm.py": "00b2d38530833480313e623b34f2ac51ec2d318d08044e2291c55ced76e62422",
+  "code/compare_official.py": "3084ae8085fdb07d2e86e2c94c085f64afc8d87bcf2dbad692be2ba4697f9aa8"
+ },
+ "git_commit": null,
+ "environment": {
+  "torch": "2.8.0+cu128",
+  "tensorrt": "10.16.1.11",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "python": "3.9.23"
+ },
+ "generated_by": "code/make_manifests_all.py"
+}

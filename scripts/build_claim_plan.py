@@ -58,7 +58,7 @@ SPEC = [
      "(max 3.1%, PathMNIST ResNet-18 FP32).",
      "experiments/post/repeat.md", "strong", "DEMONSTRATES", "RESULT"),
     ("C5",
-     "RE:On the edge, FP16 gives 1\\.60\u00d7.*?end-to-end\\s+latency\\.",
+     "RE:On the edge, FP16 gives 1\\.60.*?58% lower energy.*?latency\\.",
      "experiments/post/tables.md", "moderate", "SHOWS", "RESULT"),
     ("C6",
      "For the CNNs the sparse tactic is visible in the INFO log but buys 1\u20133%, "
@@ -72,10 +72,10 @@ SPEC = [
      "The end-to-end speedup is 1.58\u00d7, i.e. preprocessing does not consume the FP16 gain.",
      "experiments/post/tables.md", "moderate", "SHOWS", "RESULT"),
     ("C9",
-     "RE:for every vision transformer we built it silently returns an FP32 engine.*?zero INT8\\s+tensors\\.",
+     "RE:the implicit calibration path produces an engine with no quantized\s+weights for this ViT topology",
      "experiments/post/batch_noop.md", "strong", "DEMONSTRATES", "RESULT"),
     ("C10",
-     "RE:the same network under an explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
+     "RE:explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
      "experiments/qdq_control_summary.json", "strong", "DEMONSTRATES", "RESULT"),
 ]
 

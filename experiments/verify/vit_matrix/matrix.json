@@ -1,0 +1,106 @@
+[
+ {
+  "variant": "base",
+  "params": {
+   "patch": 4,
+   "dim": 192,
+   "depth": 6,
+   "heads": 3,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 2194212,
+  "int8_bytes": 2184620,
+  "ratio": 0.9956284989782209
+ },
+ {
+  "variant": "d4",
+  "params": {
+   "patch": 4,
+   "dim": 192,
+   "depth": 4,
+   "heads": 3,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 2152188,
+  "int8_bytes": 2143396,
+  "ratio": 0.9959148550219591
+ },
+ {
+  "variant": "d12",
+  "params": {
+   "patch": 4,
+   "dim": 192,
+   "depth": 12,
+   "heads": 3,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 2305548,
+  "int8_bytes": 2310308,
+  "ratio": 1.002064585079122
+ },
+ {
+  "variant": "dim128",
+  "params": {
+   "patch": 4,
+   "dim": 128,
+   "depth": 6,
+   "heads": 4,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 1151412,
+  "int8_bytes": 1155300,
+  "ratio": 1.0033767235359714
+ },
+ {
+  "variant": "dim384",
+  "params": {
+   "patch": 4,
+   "dim": 384,
+   "depth": 6,
+   "heads": 6,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 7592036,
+  "int8_bytes": 7618388,
+  "ratio": 1.0034710056696254
+ },
+ {
+  "variant": "cls",
+  "params": {
+   "patch": 4,
+   "dim": 192,
+   "depth": 6,
+   "heads": 3,
+   "pooling": "cls"
+  },
+  "fp32_bytes": 2187380,
+  "int8_bytes": 2191180,
+  "ratio": 1.0017372381570646
+ },
+ {
+  "variant": "patch7",
+  "params": {
+   "patch": 7,
+   "dim": 192,
+   "depth": 6,
+   "heads": 3,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 2229084,
+  "int8_bytes": 2219356,
+  "ratio": 0.9956358755434968
+ },
+ {
+  "variant": "patch2",
+  "params": {
+   "patch": 2,
+   "dim": 192,
+   "depth": 6,
+   "heads": 3,
+   "pooling": "mean"
+  },
+  "fp32_bytes": 2299412,
+  "int8_bytes": 2287436,
+  "ratio": 0.9947917119681031
+ }
+]

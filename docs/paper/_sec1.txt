@@ -1,0 +1,82 @@
+  1 Introduction
+4090 D workstation, a Jetson Orin Nano Super, and an
+RTX 4060 Laptop GPU.                                         Lightweight medical image classifiers are increasingly
+    FP16 is the reliable gain: 2.94× (95% CI [2.91, 2.98])   deployed rather than merely benchmarked: a 28×28 or
+for ResNet-18, 2.57× [2.54, 2.61] for ResNet-50 and          224×224 network that reaches a clinic workstation may
+1.39× [1.29, 1.50] for the ViT, over 27 runs per ar-         need to run on a cart, a single-board computer, or a
+chitecture. INT8 is not a guaranteed second step, and        phone. The standard recipe is a precision ladder — train
+the failure is locatable: for the CNNs the implicit cali-    in FP32, serve in FP16, then quantize to INT8, and
+bration path quantizes (engine-size ratio 0.16 and 0.21)     optionally prune — under the assumption that each
+and yields 4.06× and 2.94×, but for every vision trans-      rung is faster than the last at a small and predictable
+former we built it silently returns an FP32 engine -         accuracy cost [1].
+size unchanged, zero INT8 tensors. Two controls place            That assumption is being questioned from two di-
+the fault in that path rather than in the architecture:      rections. On the accuracy side, joint-compression stud-
+an entropy calibrator changes nothing (ratio 0.999),         ies ask whether the order of pruning and quantization
+while the same network under an explicit quantize-           matters, and report that ordering effects are real but
+then-dequantize (Q/DQ) graph quantizes to 206 INT8           conditional [1]. On the systems side, a cross-platform
+tensors (engine 0.38×). Accuracy: no comparison sur-         measurement study reports that the sign of the INT8
+vived Benjamini-Hochberg correction, and 17 of 18 cells      speedup is set by the underlying integer ISA: cores with
+lie within one percentage point under TOST.                  a dot-product instruction speed up, cores without one
+                                                             slow down, for the identical model and runtime [3].
+   On the edge, FP16 gives 1.60× with 58% lower en-
+                                                             Both results imply that “compression helps” is not a
+ergy for ResNet-18, with preprocessing only 3-5% of
+                                                             property of a model alone.
+end-to-end latency. Neither device misses a 30 FPS
+                                                                 What remains unexamined is the practitioner’s
+deadline even at 224x224, so the budget that binds is
+                                                             actual decision surface. A deployment engineer does
+energy and thermal headroom, not frame time. Report
+                                                             not choose “INT8 or not” in the abstract; they choose
+                                                             among a small set of serving paths on a specific device,
+School of Computing, Universiti Utara Malaysia (UUM), Sin-   for a specific architecture family, and they must
+tok, Kedah, Malaysia                                         decide whether the gain survives the whole pipeline —
+E-mail: zhang_yibo@ahsgs.uum.edu.my                          export, engine build, calibration, preprocessing, and
+2                                                                                                      Y. Zhang et al.
+
+
+board power. Three questions are typically answered         do not compete on the ordering question; we fix one
+informally, if at all:                                      order (quantize, then sparsify) and measure what each
+                                                            stage delivers in a real serving stack.
+ – Q1. For a given architecture, how much does each
+   rung of the ladder actually buy on the target device?        Quantization and integer-only inference. The
+ – Q2. Did the quantizer actually apply the requested       integer-arithmetic-only formulation of [6] is the basis of
+   precision, or did it silently fall back?                 most deployment toolchains [17-19], and post-training
+ – Q3. Does the accuracy change survive multiplicity        quantizers that avoid retraining are now standard [11].
+   correction, or is it noise dressed as a trend?           Accuracy-oriented variants redistribute precision across
+                                                            layers [7, 9], adapt bit-width to the device [10], recover
+   We answer these questions with a controlled audit        accuracy by dropping quantization noise during cali-
+rather than a new method. The audit spans nine stan-        bration [20], or redesign the numeric format [33-35]. All
+dardized biomedical datasets [2], three architectures       of them assume the quantized graph is what gets exe-
+(ResNet-18 [12], ResNet-50, and a compact vision            cuted; our result is a case where that assumption fails
+transformer [13]), and four serving paths, built and        before accuracy enters the picture.
+benchmarked with TensorRT on an RTX 4090 and, for                Quantization of transformers. ViT quantization
+a subset, on a Jetson Orin Nano Super [4].                  is an active field, and it would be wrong to read our
+   Our contributions are three.                             negative result as “transformers cannot be quantized”.
+                                                            PTQ4ViT [7] handles the uneven activation distribu-
+1. A reproducible ladder audit. 81 workstation
+                                                            tions of attention blocks, and H-ViT [8] reports that
+   runs (9 datasets × 3 architectures × 3 seeds) plus
+                                                            symmetric, layer-wise quantization with power-of-two
+   a 2:4 sparsity control, repeated engine builds for
+                                                            scaling can approach the floating-point-scaling coun-
+   the latency subset, and the same audit re-executed
+                                                            terpart, precisely because earlier ViT schemes retained
+   on four device units (two RTX 4090 D, one RTX
+                                                            floating-point scale factors. Our finding is narrower
+   4060 Laptop, one Jetson Orin Nano Super) under
+                                                            and complementary: with an off-the-shelf TensorRT
+   two TensorRT versions.
+                                                            pipeline and no transformer-specific treatment, the
+2. Where the INT8 failure lives, and a check
+                                                            engine may end up containing no quantized weights at
+   that costs nothing. The implicit calibration path
+                                                            all.
+   silently returns FP32 engines for every transformer
+   we built (size unchanged, zero INT8 tensors), while          Sparsity and compression pipelines. Struc-
+   an explicit symmetric Q/DQ graph quantizes the           tured sparsity is the oldest rung of the compression
+   same ViT to 206 INT8 tensors at 0.38× and an             ladder [21, 22], and hardware support for the 2:4 pat-
+   entropy calibrator changes nothing. The failure is       tern is now available on datacentre GPUs [24-27]. That
+   therefore in the implicit path, not in the architec-     is exactly why our 2:4 control carries no retraining: it
+   ture. The engine-size ratio flags it in one compari-     measures what a practitioner gets by applying the flag
+   son.                                                     alone, not what sparse training c

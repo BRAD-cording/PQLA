@@ -1,0 +1,32 @@
+{
+ "schema": "deploy.manifest.v1",
+ "dir": "experiments/sweep30n",
+ "generated_at": "2026-11-27T12:54:16Z",
+ "n_files": 0,
+ "files": [],
+ "code_sha256": {
+  "code/deploy_sweep.py": "01cafa4082c03031d45ce2b35b8bd50dce8990809c3420d6dd6a21ef4aa228b1",
+  "code/orin_measure.py": "MISSING",
+  "code/batch_arch.py": "9beacf4cbbbacb213f07fd0a869185b1a7559922ef7e48ffc7983c8249c4dc52",
+  "code/analyze_sweep.py": "c20d15b17be67d44d042ff2be967e423d8573181dbb027b4059ddc33cd892829",
+  "code/build_final2.py": "MISSING",
+  "code/leak_audit_all.py": "eb9e24b9123ce6424a4ba26d5b53dc8230c86daf9e1e9525bfcff8b7cfcd15d4",
+  "code/norm_check.py": "06a30a29ceb58f02fef8c02e5d048bd7554baac4dc70fb958504453593ab03ce"
+ },
+ "git": {
+  "commit": "",
+  "dirty": ""
+ },
+ "environment": {
+  "python": "3.9.23",
+  "platform": "Linux-6.8.0-147-generic-x86_64-with-glibc2.39",
+  "torch": "2.8.0+cu128",
+  "tensorrt": "10.16.1.11",
+  "numpy": "1.26.4",
+  "onnx": "1.19.1",
+  "gpu": [
+   "NVIDIA GeForce RTX 4090 D, 595.58.03",
+   "NVIDIA GeForce RTX 4090 D, 595.58.03"
+  ]
+ }
+}

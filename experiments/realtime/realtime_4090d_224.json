@@ -1,0 +1,80 @@
+{
+ "device": "NVIDIA GeForce RTX 4090 D",
+ "input": "1x3x224x224",
+ "budgets_ms": {
+  "30": 33.333333333333336,
+  "60": 16.666666666666668,
+  "120": 8.333333333333334
+ },
+ "configs": {
+  "r18_fp32_224": {
+   "n": 3000,
+   "p50_ms": 1.1878399848937988,
+   "p95_ms": 1.2001279592514038,
+   "p99_ms": 1.2072960138320923,
+   "p999_ms": 1.2134409654140474,
+   "max_ms": 1.214624047279358,
+   "mean_ms": 1.1883613677422205,
+   "cv_pct": 0.5145427403577909,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 74385508,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 16845,
+    "achieved_fps": 840.2,
+    "ms_per_inference": 1.19
+   }
+  },
+  "r18_fp16_224": {
+   "n": 3000,
+   "p50_ms": 0.3256320059299469,
+   "p95_ms": 0.3481599986553192,
+   "p99_ms": 0.3484480082988739,
+   "p999_ms": 0.3491840064525604,
+   "max_ms": 0.37376001477241516,
+   "mean_ms": 0.32963145725925763,
+   "cv_pct": 2.5229688826575005,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 22666156,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 60966,
+    "achieved_fps": 3046.0,
+    "ms_per_inference": 0.328
+   }
+  },
+  "r18_int8_224": {
+   "n": 3000,
+   "p50_ms": 0.18432000279426575,
+   "p95_ms": 0.18432000279426575,
+   "p99_ms": 0.18534399569034576,
+   "p999_ms": 0.18943999707698822,
+   "max_ms": 0.21094399690628052,
+   "mean_ms": 0.18396201550463837,
+   "cv_pct": 0.42683204890782117,
+   "miss_rate_30fps_pct": 0.0,
+   "budget_30fps_ms": 33.33,
+   "miss_rate_60fps_pct": 0.0,
+   "budget_60fps_ms": 16.67,
+   "miss_rate_120fps_pct": 0.0,
+   "budget_120fps_ms": 8.33,
+   "engine_bytes": 11664748,
+   "sustained": {
+    "seconds": 20.0,
+    "inferences": 109289,
+    "achieved_fps": 5462.2,
+    "ms_per_inference": 0.183
+   }
+  }
+ }
+}

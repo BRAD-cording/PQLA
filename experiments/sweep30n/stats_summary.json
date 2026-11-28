@@ -1,0 +1,23 @@
+{
+ "dir": "experiments/sweep30n",
+ "n_records": 81,
+ "n_comparisons": 18,
+ "n_significant": 0,
+ "arch_summary": {
+  "r18": {
+   "n": 27,
+   "fp16_mean": 2.9421943512659827,
+   "int8_mean": 4.056873769126493
+  },
+  "r50": {
+   "n": 27,
+   "fp16_mean": 2.573950921715281,
+   "int8_mean": 2.9362626744164837
+  },
+  "vit": {
+   "n": 27,
+   "fp16_mean": 1.3946466952775671,
+   "int8_mean": 0.9105480840309462
+  }
+ }
+}

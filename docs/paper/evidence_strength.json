@@ -37,7 +37,7 @@
   },
   {
    "claim_id": "e-C5",
-   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end\nlatency.",
+   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, preprocessing being only 3-5% of end-to-end\nlatency.",
    "evidence_grade": "moderate",
    "language_strength": "SHOWS",
    "source_artifact": "experiments/post/tables.md",
@@ -69,7 +69,7 @@
   },
   {
    "claim_id": "e-C9",
-   "text": "for every vision transformer we built it silently returns an FP32 engine - size unchanged, zero INT8\ntensors.",
+   "text": "the implicit calibration path produces an engine with no quantized\nweights for this ViT topology",
    "evidence_grade": "strong",
    "language_strength": "DEMONSTRATES",
    "source_artifact": "experiments/post/batch_noop.md",
@@ -77,7 +77,7 @@
   },
   {
    "claim_id": "e-C10",
-   "text": "the same network under an explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
+   "text": "explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
    "evidence_grade": "strong",
    "language_strength": "DEMONSTRATES",
    "source_artifact": "experiments/qdq_control_summary.json",

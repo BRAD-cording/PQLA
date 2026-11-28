@@ -1,0 +1,6 @@
+{
+ "onnx": "/tmp/vit_qdq.onnx",
+ "trt": "10.16.1.11",
+ "status": "FAILED",
+ "error": "RuntimeError('In node 58 with name: blocks.0.att.out_proj.bias_DequantizeLinear and operator: DequantizeLinear (parseNode): INVALID_NODE: Invalid Node - blocks.0.att.out_proj.bias_DequantizeLinear\\nIDequantizeLayer::setPrecision: Error Code 3: API Usage Error (Parameter check failed, condition: isQuantized(dataType) || (uint8QDQSupported() && dataType == DataType::kUINT8). A DequantizeLayer can only run in DataType::kINT8, DataType::kFP8, DataType::kFP4, or DataType::kINT4 precision In setPrecision at /_src/optimizer/api/layers/dequantizeLayer.cpp:131)\\nITensor::getDimensions: Error Code 3: API Usage Error (blocks.0.att.out_proj.bias_DequantizeLinear: only activation datatypes allowed as input to this layer. In checkActivation at /_src/optimizer/api/layers/dequantizeLayer.cpp:173)')"
+}

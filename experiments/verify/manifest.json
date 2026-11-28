@@ -1,0 +1,93 @@
+{
+ "dir": "experiments/verify",
+ "n_files": 17,
+ "files": {
+  "layer_precision_evidence.json": {
+   "sha256": "ab25b5b87492f9ad23be3e1eb64d02032413d970625fdae3f0007802c50b614f",
+   "bytes": 588
+  },
+  "lp_r18.json": {
+   "sha256": "a16ee3bbd67c4c9229142a2b4abe31932e6f4b303cf5c780f0659894b4e9a611",
+   "bytes": 239
+  },
+  "lp_vit.json": {
+   "sha256": "0061a35605a341c2e7d6725e7433348bff3a9b59346f95b7b3ebebd43a55f63c",
+   "bytes": 240
+  },
+  "n1_r18.json": {
+   "sha256": "3e638479866c110b45f3d4648daba0eacc6eb0e0a313ace79b52d08cd1b85e28",
+   "bytes": 778
+  },
+  "n1_vit.json": {
+   "sha256": "f27947e19679027c2a66e02c0103177be891ea695558bb0256044d7267b6ff44",
+   "bytes": 755
+  },
+  "noop_bloodmnist_r18.json": {
+   "sha256": "8498cadb1c1c3256bfbe4f5331f91e0d638c3718fddd8609607faac8adc67480",
+   "bytes": 777
+  },
+  "noop_bloodmnist_r50.json": {
+   "sha256": "56ff66748fd283309d080ec1160a82a14ceaa54f27cce76a8d557268bfe7b760",
+   "bytes": 778
+  },
+  "noop_bloodmnist_vit.json": {
+   "sha256": "c5bdbe6b64cc6137caa041d208add14f7b8b6232e72117830b29040e2423ba02",
+   "bytes": 786
+  },
+  "noop_octmnist_r18.json": {
+   "sha256": "ab1eabf55ace7f968dbc0128ff4196e37d528e7c72ea1f7ba953e394e1cbfa47",
+   "bytes": 773
+  },
+  "noop_octmnist_r50.json": {
+   "sha256": "beab0d867f3b03f566ba173a55851c3795611d6df16ef6afab8bf9d494ed43df",
+   "bytes": 774
+  },
+  "noop_octmnist_vit.json": {
+   "sha256": "39c0e80cdcc2a2e5e1d9456a301fb0e6123a0b7a4c322ee9415e5b7a42483313",
+   "bytes": 754
+  },
+  "noop_pathmnist_r18.json": {
+   "sha256": "054363c904634cb9fa3f2df51b0272e5360fe2291fbce4f092cbc0d1da501db1",
+   "bytes": 775
+  },
+  "noop_pathmnist_r50.json": {
+   "sha256": "a35d1ce0fdabab6a6228538d7f5b391612528eb24db2ba093db7d8038248ed38",
+   "bytes": 775
+  },
+  "noop_pathmnist_vit.json": {
+   "sha256": "376a24ad2fa788c33aeff310648beedd989afc5a3795c6a7d722d21ea75af9de",
+   "bytes": 772
+  },
+  "noop_tn_pathmnist_r18.json": {
+   "sha256": "656b25af96f0ad9f360450fb9e0013676426923a7cb9f53d097d28abf2ffff7a",
+   "bytes": 778
+  },
+  "noop_tn_pathmnist_vit.json": {
+   "sha256": "4a072bde7b13b0eecca3b1f10d42630272b6b70b47871e41b07a871879f87c2e",
+   "bytes": 770
+  },
+  "vit_qdq_build.json": {
+   "sha256": "cba5c646b0b8d87e38a597fa9815988dcab4a3e47495c15d9a6638ba721b0a6c",
+   "bytes": 884
+  }
+ },
+ "code_sha256": {
+  "code/deploy_sweep.py": "01cafa4082c03031d45ce2b35b8bd50dce8990809c3420d6dd6a21ef4aa228b1",
+  "code/verify_int8.py": "7d72ecc4a6da960132290ca45ee0786235dd9e94676c8c5d42c2fc62342a22b5",
+  "code/analyze_stats.py": "9f40db13a2ad7addfb576495e7387612a9affc809215ffd22328656a6832feac",
+  "code/build_tables.py": "6ef659ea5dab552de54ede0611559547473d3c41579a0f201c751207f2e89fc0",
+  "code/analyze_repeat.py": "aad13a99474976a4883ce14eeb2af41c17fee458e90b01057d80b95bacf3abab",
+  "code/check_batch_noop.py": "ad871097da8d736557a07451e0c8bfb3377fd421dec1d4a0b9d254a5c5150f5d",
+  "code/compare_norm.py": "00b2d38530833480313e623b34f2ac51ec2d318d08044e2291c55ced76e62422",
+  "code/compare_official.py": "3084ae8085fdb07d2e86e2c94c085f64afc8d87bcf2dbad692be2ba4697f9aa8"
+ },
+ "git_commit": null,
+ "environment": {
+  "torch": "2.8.0+cu128",
+  "tensorrt": "10.16.1.11",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "python": "3.9.23"
+ },
+ "generated_by": "code/make_manifests_all.py"
+}

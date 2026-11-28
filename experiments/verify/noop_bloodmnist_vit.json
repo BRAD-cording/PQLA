@@ -1,0 +1,22 @@
+{
+ "arch": "vit",
+ "data": "bloodmnist",
+ "ckpt": "checkpoints/bloodmnist_vit_s0_i28_e30.pt",
+ "fp32": {
+  "bytes": 11165948,
+  "int8_log_lines": 0,
+  "sample_int8_logs": []
+ },
+ "int8": {
+  "bytes": 11183948,
+  "int8_log_lines": 483,
+  "sample_int8_logs": [
+   "INT8 Inference Tensor scales and zero-points: input scale and zero-point Quantization(scale: {0.0305514,}, zero-point: {0,})",
+   "INT8 Inference Tensor scales and zero-points: /p/Conv_output_0 scale and zero-point Quantization(scale: {0.0528413,}, zero-point: {0,})",
+   "INT8 Inference Tensor scales and zero-points: ONNXTRT_Broadcast_303_output scale and zero-point Quantization(scale: {0.000552747,}, zero-point: {0,})"
+  ]
+ },
+ "max_abs_diff": 0.0005723237991333008,
+ "top1_agreement": "8/8",
+ "int8_effective": true
+}

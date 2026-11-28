@@ -1,0 +1,17 @@
+{
+ "trt_version": "10.3.0",
+ "results": [
+  {
+   "model": "pathmnist_vit",
+   "fp32_bytes": 11509108,
+   "int8_bytes": 11696388,
+   "ratio": 1.016272329706177
+  },
+  {
+   "model": "pathmnist_r18",
+   "fp32_bytes": 73809452,
+   "int8_bytes": 13365004,
+   "ratio": 0.18107442390982662
+  }
+ ]
+}

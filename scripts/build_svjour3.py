@@ -1,4 +1,4 @@
-﻿"""Build the JRTIP manuscript with Springer's official svjour3 class.
+"""Build the JRTIP manuscript with Springer's official svjour3 class.
 
 Folds in every fix discovered during bring-up:
   * pandoc macros (tightlist / pandocbounded / real) + calc
@@ -77,22 +77,56 @@ refs = re.findall(r"^(\d+)\.\s+(.*?)(?=^\d+\.\s|\Z)", md[i_refs:], re.S | re.M)
 
 
 # ---------------- transformations ----------------
+def _take_braced(text, start):
+    """Return (content, end_index) for a {...} group beginning at text[start] == '{'."""
+    depth, i = 0, start
+    while i < len(text):
+        if text[i] == "{":
+            depth += 1
+        elif text[i] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[start + 1:i], i + 1
+        i += 1
+    return text[start + 1:], len(text)
+
+
 def conv_table(m):
     head, inner = m.group(1), m.group(2)
     cap = ""
-    mc = re.search(r"\\caption\{(.*?)\}\s*(?:\\tabularnewline)?", inner, re.S)
+    # the caption contains nested braces (\textbf{Table 1.}), so match by balance, not by regex
+    mc = re.search(r"\\caption\s*\{", inner)
     if mc:
-        cap = mc.group(1).strip()
-        inner = inner[:mc.start()] + inner[mc.end():]
+        content, end = _take_braced(inner, mc.end() - 1)
+        cap = content.strip()
+        inner = inner[:mc.start()] + inner[end:]
     for t in ("\\endfirsthead", "\\endhead", "\\endfoot", "\\endlastfoot"):
         inner = inner.replace(t, "")
     inner = inner.replace("\\tabularnewline", "")
+    # pandoc repeats the header for continuation pages; keep the first copy only
+    tops = [mm.start() for mm in re.finditer(r"\\toprule", inner)]
+    if len(tops) >= 2:
+        second_top = tops[1]
+        mid = inner.find("\\midrule", second_top)
+        if mid > second_top:
+            inner = inner[:second_top] + inner[mid + len("\\midrule"):]
+    # an empty \toprule/\midrule pair left over at the end is dropped as well
+    inner = re.sub(r"(\\bottomrule\s*)+$", "", inner.strip()) + "\n"
+    inner = inner.rstrip()
     capt = f"\\caption{{{cap}}}\n" if cap else ""
     # shrink only when the table is wider than the text block; otherwise keep natural size
     return ("\\begin{table*}[t]\n\\centering\\footnotesize\n" + capt +
             "\\resizebox{\\ifdim\\width>\\linewidth\\linewidth\\else\\width\\fi}{!}{%\n"
-            f"\\begin{{tabular}}{{{head.strip()}}}\n{inner.strip()}\n\\end{{tabular}}}}\n"
+            f"\\begin{{tabular}}{{{head.strip()}}}\n{nowrap_cells(inner.strip())}\n\\end{{tabular}}}}\n"
             "\\end{table*}\n")
+
+
+# keep numeric ranges and verdicts on one line inside tables
+def nowrap_cells(block):
+    block = re.sub(r"(\[[\-\d.,\s]+\])", r"\\mbox{\1}", block)
+    block = block.replace("not quantized", "\\mbox{not quantized}")
+    block = block.replace("parse rejected", "\\mbox{parse rejected}")
+    return block
 
 
 body, n_tbl = re.subn(r"\\begin\{longtable\}\[\]\{(.*?)\}(.*?)\\end\{longtable\}",
@@ -188,6 +222,9 @@ PRE = (
 )
 
 tex = PRE
+SHORT = "When Does Compression Pay Off?"
+tex += "\\authorrunning{Y. Zhang et al.}\n"
+tex += "\\titlerunning{" + SHORT + "}\n"
 tex += "\\title{" + title + "}\n\n"
 tex += "\\author{" + authors_tex + "}\n\n"
 tex += "\\institute{" + affiliation + " \\at \\email{" + email + "}}\n\n"
@@ -195,6 +232,9 @@ tex += "\\date{Received: date / Accepted: date}\n\n"
 tex += "\\maketitle\n\n"
 tex += "\\begin{abstract}\n" + abstract + "\n\\keywords{" + kw + "}\n\\end{abstract}\n\n"
 tex += body + "\n\n" + bib + "\n\\end{document}\n"
+
+# svjour3 prints "Fig. N" / "Table N" itself: drop the duplicated label from the caption text
+tex = re.sub(r"\\caption\{\\textbf\{(?:Fig\.|Table)\s+\d+[a-z]?\.?\}\s*", r"\\caption{", tex)
 
 io.open(OUT, "w", encoding="utf-8", newline="\n").write(tex)
 print(f"wrote {OUT}")

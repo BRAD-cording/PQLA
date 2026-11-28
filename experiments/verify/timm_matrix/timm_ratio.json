@@ -1,0 +1,30 @@
+[
+ {
+  "model": "deit_tiny_patch16_224",
+  "img": 224,
+  "fp32_bytes": 22633084,
+  "int8_bytes": 22667764,
+  "ratio": 1.001532270193492
+ },
+ {
+  "model": "vit_tiny_patch16_224",
+  "img": 224,
+  "fp32_bytes": 22632612,
+  "int8_bytes": 22865260,
+  "ratio": 1.0102793261334573
+ },
+ {
+  "model": "swin_tiny_patch4_window7_224",
+  "img": 224,
+  "fp32_bytes": 113051396,
+  "int8_bytes": 113072196,
+  "ratio": 1.0001839871132596
+ },
+ {
+  "model": "resnet18",
+  "img": 224,
+  "fp32_bytes": 64613932,
+  "int8_bytes": 11687228,
+  "ratio": 0.1808778329726165
+ }
+]

@@ -1,0 +1,61 @@
+{
+ "dir": "experiments/repeat",
+ "n_files": 9,
+ "files": {
+  "octmnist_r18_run1.json": {
+   "sha256": "99cc6e9d8d0b8c382a3f102d9667b44af41ea6fd048a1fee62074b6534d6d4fd",
+   "bytes": 822
+  },
+  "octmnist_r18_run2.json": {
+   "sha256": "74024aee02f591b97576e8040072b1a38a63d75055c2718c0812269324523bad",
+   "bytes": 824
+  },
+  "octmnist_r18_run3.json": {
+   "sha256": "0157a0339dae97fd513acfc45b1f2130486fbb136137026a73c0dc8001621d6d",
+   "bytes": 820
+  },
+  "pathmnist_r18_run1.json": {
+   "sha256": "4d1ae2cfcdf1a3f85a70badf81f44861ebe1ea74b244f98df58982796e97e207",
+   "bytes": 878
+  },
+  "pathmnist_r18_run2.json": {
+   "sha256": "277e89b73dcf44b4d5aff9f0256239e7747e284bfc147416d9d658aa7d740ee4",
+   "bytes": 876
+  },
+  "pathmnist_r18_run3.json": {
+   "sha256": "4c1b486b95fef5842c6f4cc3b5cb6a85900ec1d39cd898df6e78f023cd3adc88",
+   "bytes": 876
+  },
+  "pathmnist_vit_run1.json": {
+   "sha256": "f1952a148d0c84dc754d6a4abfb4e1221ac7933b893bc478f4008d1a761e7291",
+   "bytes": 873
+  },
+  "pathmnist_vit_run2.json": {
+   "sha256": "2aa81245a755131a7fc80a36811ffc36ac992302a9010c32b260e63874286e7a",
+   "bytes": 875
+  },
+  "pathmnist_vit_run3.json": {
+   "sha256": "4d88cf106055c6d65b4fb2187b153c78c9523a8c22c50a06873800d2e286cdf6",
+   "bytes": 876
+  }
+ },
+ "code_sha256": {
+  "code/deploy_sweep.py": "01cafa4082c03031d45ce2b35b8bd50dce8990809c3420d6dd6a21ef4aa228b1",
+  "code/verify_int8.py": "7d72ecc4a6da960132290ca45ee0786235dd9e94676c8c5d42c2fc62342a22b5",
+  "code/analyze_stats.py": "9f40db13a2ad7addfb576495e7387612a9affc809215ffd22328656a6832feac",
+  "code/build_tables.py": "6ef659ea5dab552de54ede0611559547473d3c41579a0f201c751207f2e89fc0",
+  "code/analyze_repeat.py": "aad13a99474976a4883ce14eeb2af41c17fee458e90b01057d80b95bacf3abab",
+  "code/check_batch_noop.py": "ad871097da8d736557a07451e0c8bfb3377fd421dec1d4a0b9d254a5c5150f5d",
+  "code/compare_norm.py": "00b2d38530833480313e623b34f2ac51ec2d318d08044e2291c55ced76e62422",
+  "code/compare_official.py": "3084ae8085fdb07d2e86e2c94c085f64afc8d87bcf2dbad692be2ba4697f9aa8"
+ },
+ "git_commit": null,
+ "environment": {
+  "torch": "2.8.0+cu128",
+  "tensorrt": "10.16.1.11",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "python": "3.9.23"
+ },
+ "generated_by": "code/make_manifests_all.py"
+}

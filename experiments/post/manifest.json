@@ -1,0 +1,57 @@
+{
+ "dir": "experiments/post",
+ "n_files": 8,
+ "files": {
+  "batch9_summary.md": {
+   "sha256": "72ffbb7ec245c0f47258653982a43a857529e5b75bda0c08d4f75c20461750f3",
+   "bytes": 4194
+  },
+  "batch_noop.md": {
+   "sha256": "277a7940d2b51dcc907ccd7344139f3e5d99b3ba6dbf84f5137a945320000ba9",
+   "bytes": 2882
+  },
+  "calib_octmnist.json": {
+   "sha256": "3ff523b5ffb9bdf9f377156b587748f7bb9482aa7f2d044c53231be3b8871178",
+   "bytes": 248
+  },
+  "norm_compare.md": {
+   "sha256": "28795cf9db6da6457bfce524dcc549423c25ed471e6d31033ba54379f6c7d199",
+   "bytes": 4621
+  },
+  "official_compare.md": {
+   "sha256": "ae45019a6d3aaa9b3f15c011bda39aa54ce518b5c803c9bee4545209fa6ee3c6",
+   "bytes": 1093
+  },
+  "repeat.md": {
+   "sha256": "a5b1fd62f554dbecf1c84d970fc703f0b42b79988512cdedadcc67c4b6944a49",
+   "bytes": 669
+  },
+  "stats_sweep30n.md": {
+   "sha256": "c2bfd2bfef2699bdb86fe76485a5a3883ec1a4de7118672ff62456f677f649b5",
+   "bytes": 2810
+  },
+  "tables.md": {
+   "sha256": "456cf03ff0f5f0933e74c235cf0af17101602aaab09783f01015372c6b64c679",
+   "bytes": 2832
+  }
+ },
+ "code_sha256": {
+  "code/deploy_sweep.py": "01cafa4082c03031d45ce2b35b8bd50dce8990809c3420d6dd6a21ef4aa228b1",
+  "code/verify_int8.py": "7d72ecc4a6da960132290ca45ee0786235dd9e94676c8c5d42c2fc62342a22b5",
+  "code/analyze_stats.py": "9f40db13a2ad7addfb576495e7387612a9affc809215ffd22328656a6832feac",
+  "code/build_tables.py": "6ef659ea5dab552de54ede0611559547473d3c41579a0f201c751207f2e89fc0",
+  "code/analyze_repeat.py": "aad13a99474976a4883ce14eeb2af41c17fee458e90b01057d80b95bacf3abab",
+  "code/check_batch_noop.py": "ad871097da8d736557a07451e0c8bfb3377fd421dec1d4a0b9d254a5c5150f5d",
+  "code/compare_norm.py": "00b2d38530833480313e623b34f2ac51ec2d318d08044e2291c55ced76e62422",
+  "code/compare_official.py": "3084ae8085fdb07d2e86e2c94c085f64afc8d87bcf2dbad692be2ba4697f9aa8"
+ },
+ "git_commit": null,
+ "environment": {
+  "torch": "2.8.0+cu128",
+  "tensorrt": "10.16.1.11",
+  "numpy": "1.26.4",
+  "scipy": "1.13.1",
+  "python": "3.9.23"
+ },
+ "generated_by": "code/make_manifests_all.py"
+}
