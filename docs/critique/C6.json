@@ -1,0 +1,54 @@
+{
+ "id": "C6",
+ "idea": "联合压缩顺序的反例搜索：A<0 是否存在且可复现",
+ "scores": {
+  "originality": 55,
+  "soundness": 62,
+  "data": 65,
+  "experiment": 62,
+  "contribution": 52,
+  "delta": 45,
+  "feasibility": 68,
+  "impact": 52
+ },
+ "most_similar": [
+  {
+   "doi": "10.48550/arxiv.2603.18426",
+   "work": "PQQP",
+   "target_equivalent": true,
+   "stance": "contrasting",
+   "delta": "同问题（顺序是否有普遍优势），本条做系统反例搜索与功效分析"
+  },
+  {
+   "doi": "10.48550/arxiv.2405.20935",
+   "work": "Harma 2025",
+   "target_equivalent": true,
+   "stance": "contrasting",
+   "delta": "Harma 断言恒定顺序；本条用同一网格裁决两篇的分歧"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/M2_M3_RESULTS.md#M3"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 50,
+ "unresolved_critical": false,
+ "top3_rejections": [
+  {
+   "reason": "空结果（无反例）不可发表",
+   "rebuttable": true,
+   "rebuttal": "带功效分析的空结果仍有价值，但需预注册"
+  },
+  {
+   "reason": "与 PQQP 同问题，属其扩展",
+   "rebuttable": false,
+   "rebuttal": "确实贴身，TMLR 扩展版红线风险"
+  },
+  {
+   "reason": "网格覆盖不足以支撑普适结论",
+   "rebuttable": true,
+   "rebuttal": "可报告边界而非普适"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

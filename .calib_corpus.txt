@@ -1,0 +1,1010 @@
+﻿"""
+M1 鍩嬬偣鍣?v2锛氬湪鐪熷疄 LLM 鏉冮噸涓婃祴閲?蟻 涓庝袱涓共鎵伴€氶亾鐨勫垎瑙ｏ紙绾潈閲嶇骇锛屾棤闇€鍓嶅悜/鏍″噯锛夈€?
+v1 bug 淇锛氬叏閮ㄨ繍绠楁敼鍦ㄧ粍绌洪棿 (out, n_groups, g) 鍐呰繘琛岋紝灏哄害 (out,n_groups,1) 鐩存帴骞挎挱銆?
+瀹氫箟锛堜笌 docs/02-鍛介閲嶆瀯.md 搂2 瀵归綈锛?  s  = max|W| / (2^{b-1}-1)      鍘熷灏哄害
+  Wp = W 鈯?mask                  magnitude 鍓灊锛堢粍鍐呬繚鐣欏墠 1-p锛?  s' = max|Wp| / (2^{b-1}-1)     鍓灊鍚庨噸绠楀昂搴?  蟻  = mean(s'/s)
+  螖_scale = MSE(Q_s(Wp),W) 鈭?MSE(Q_{s'}(Wp),W)    灏哄害閫氶亾鏀剁泭锛堟=鏈夊埄鍓灊鍏堬級
+  螖_total = MSE(Q_{s'}(Wp),W) 鈭?MSE(Q_s(W)鈯檓ask,W) 鍑€椤哄簭浼樺娍锛堣礋=鍓灊鍏堟洿濂斤級
+"""
+import argparse
+import json
+import math
+
+import torch
+from transformers import AutoModelForCausalLM
+
+
+def qdq_g(xg, sg, bits):
+    """xg (out,nb,g), sg (out,nb,1) -> 閲忓寲-鍙嶉噺鍖栵紝褰㈢姸淇濇寔銆?""
+    lv = 2 ** (bits - 1) - 1
+    return torch.clamp(torch.round(xg / sg), -lv - 1, lv) * sg
+
+
+def topk_mask_g(Wg, p):
+    """缁勫唴鎸?|w| 淇濈暀鍓?(1-p)锛岃繑鍥?bool锛屽舰鐘?(out,nb,g)銆?""
+    g = Wg.shape[-1]
+    k = max(1, int(round((1 - p) * g)))
+    if k >= g:
+        return torch.ones_like(Wg, dtype=torch.bool)
+    thresh = Wg.abs().kthvalue(g - k + 1, dim=-1, keepdim=True).values
+    return Wg.abs() >= thresh
+
+
+def layer_stats(W, p, bits, g):
+    out, inn = W.shape
+    nb = inn // g
+    Wg = W.reshape(out, nb, g)
+
+    Mg = Wg.abs().amax(dim=-1, keepdim=True)
+    Mg = Mg.clamp_min(1e-12)
+    sg = Mg / (2 ** (bits - 1) - 1)
+
+    mask = topk_mask_g(Wg, p)
+    Wpg = Wg * mask
+
+    M2g = Wpg.abs().amax(dim=-1, keepdim=True).clamp_min(1e-12)
+    s2g = M2g / (2 ** (bits - 1) - 1)
+
+    errA = float(((qdq_g(Wpg, s2g, bits) - Wg) ** 2).mean())
+    errB = float(((qdq_g(Wg, sg, bits) * mask - Wg) ** 2).mean())
+    errA_old = float(((qdq_g(Wpg, sg, bits) - Wg) ** 2).mean())
+
+    rho_g = (M2g / Mg)
+    return {
+        "out": out, "in": inn, "groups": nb,
+        "rho": float(rho_g.mean()),
+        "rho_median": float(rho_g.median()),
+        "rho_min": float(rho_g.min()),
+        "frac_groups_rho_lt_1": float((rho_g < 1 - 1e-6).float().mean()),
+        "errA": errA, "errB": errB, "errA_old": errA_old,
+        "delta_total": errA - errB,
+        "delta_scale": errA_old - errA,
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="TinyLlama/TinyLlama-1.1B-Chat-v1.0")
+    ap.add_argument("--p", type=float, default=0.5)
+    ap.add_argument("--bits", type=int, nargs="+", default=[2, 4])
+    ap.add_argument("--groupsize", type=int, default=128)
+    ap.add_argument("--out", default="rho.json")
+    args = ap.parse_args()
+
+    print(f"loading {args.model} (fp32 cpu, weight-only)")
+    model = AutoModelForCausalLM.from_pretrained(
+        args.model, dtype=torch.float32, low_cpu_mem_usage=True
+    )
+    model.eval()
+
+    linears = [(n, m) for n, m in model.named_modules()
+               if m.__class__.__name__ == "Linear" and m.weight.dim() == 2]
+    print(f"linear layers: {len(linears)}")
+
+    results = []
+    for bits in args.bits:
+        rows, wsum = [], 0
+        agg = {"rho": 0.0, "delta_total": 0.0, "delta_scale": 0.0,
+               "frac_groups_rho_lt_1": 0.0}
+        for name, mod in linears:
+            W = mod.weight.detach().float()
+            g = args.groupsize
+            if W.shape[1] % g != 0:
+                g = math.gcd(W.shape[1], g)
+                if g < 8:
+                    continue
+            with torch.no_grad():
+                r = layer_stats(W, args.p, bits, g)
+            n = W.numel()
+            wsum += n
+            for k in agg:
+                agg[k] += r[k] * n
+            rows.append({"layer": name, "groupsize": g, **r})
+        for k in agg:
+            agg[k] /= max(wsum, 1)
+
+        # 灏哄害閫氶亾鍗犳瘮锛氫粎瀵?|螖_total| 鏄捐憲 > 0 鐨勫眰缁熻
+        shares = [abs(r["delta_scale"]) / abs(r["delta_total"])
+                  for r in rows if abs(r["delta_total"]) > 1e-12]
+        results.append({"bits": bits, "p": args.p, "groupsize": args.groupsize,
+                        "n_layers": len(rows), "weighted": agg, "layers": rows})
+
+        a = agg
+        print(f"\n=== bits={bits}  p={args.p}  g={args.groupsize}  layers={len(rows)} ===")
+        print(f"  rho (鏉冮噸鍔犳潈)        = {a['rho']:.4f}")
+        print(f"  1 - rho^2             = {1 - a['rho']**2:.4f}")
+        print(f"  鍚?rho<1 鐨勭粍鍗犳瘮      = {a['frac_groups_rho_lt_1']:.1%}")
+        print(f"  Delta_total           = {a['delta_total']:+.3e}  (璐?鍓灊鍏堟洿濂?")
+        print(f"  Delta_scale           = {a['delta_scale']:+.3e}  (姝?灏哄害閫氶亾鏈夊埄鍓灊鍏?")
+        if shares:
+            s = torch.tensor(shares)
+            print(f"  |Delta_scale|/|Delta_total|  涓綅={s.median():.2%}  "
+                  f"鍧囧€?{s.mean():.2%}  n={len(shares)}")
+
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump({"model": args.model, "results": results}, f, ensure_ascii=False, indent=1)
+    print(f"\nwrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()
+
+"""
+M1b锛歐anda 寮忓壀鏋濓紙|w|路鈥杧鈥栵級涓嬬殑 蟻 涓庨€氶亾鍒嗚В鈥斺€斿喅瀹氭€у疄楠屻€?
+涓轰粈涔堝繀椤诲仛锛歮agnitude 鍓灊 蟻鈮?锛堟渶澶у厓蹇呯暀锛夆啋 灏哄害閫氶亾缁撴瀯鎬т负闆讹紝Harma 鍓嶆彁绮剧‘鎴愮珛銆?浣?Wanda / SparseGPT 鎸?鏉冮噸 脳 婵€娲?鎵撳垎锛?*澶ф潈閲?+ 灏忔縺娲诲彲鑳借鍓帀** 鈫?鍓嶆彁鍙兘澶辨晥銆?鏈剼鏈敤鐪熷疄鏍″噯婵€娲诲鐜?Wanda 鎵撳垎锛屾祴 蟻 涓庝袱涓€氶亾銆?
+鐢ㄦ硶锛堣繙绔紝闇€ GPU锛夛細
+  HF_ENDPOINT=https://hf-mirror.com python code/measure_rho_wanda.py \
+      --model TinyLlama/TinyLlama-1.1B-Chat-v1.0 --p 0.5 --bits 2 4 --nsamples 32
+"""
+import argparse
+import json
+import math
+
+import torch
+from datasets import load_dataset
+from transformers import AutoModelForCausalLM, AutoTokenizer
+
+
+@torch.no_grad()
+def collect_act_scale(model, tokenizer, nsamples, seqlen, device, text_file=None):
+    """閫愬眰鏀堕泦姣忚緭鍏ラ€氶亾鐨?mean(|x|)锛學anda 鐨勫垪缂╂斁椤广€?
+    text_file 缁欏畾鏃剁敤鏈湴璇枡锛堢绾垮厹搴曪紝閬垮厤渚濊禆 HF datasets 涓嬭浇锛夈€?    """
+    acc = {}
+    hooks = []
+
+    def make_hook(name):
+        def hook(_mod, inp):
+            x = inp[0]
+            if x.dim() == 3:
+                x = x.reshape(-1, x.shape[-1])
+            v = x.float().abs().mean(dim=0)  # (in,)
+            if name in acc:
+                acc[name][0] += v
+                acc[name][1] += 1
+            else:
+                acc[name] = [v, 1]
+        return hook
+
+    targets = []
+    for n, m in model.named_modules():
+        if m.__class__.__name__ == "Linear" and m.weight.dim() == 2:
+            targets.append(n)
+            hooks.append(m.register_forward_pre_hook(make_hook(n)))
+
+    if text_file:
+        with open(text_file, "r", encoding="utf-8", errors="ignore") as f:
+            text = f.read()
+        print(f"corpus: local file {text_file} ({len(text)} chars)")
+    else:
+        from datasets import load_dataset
+        ds = load_dataset("wikitext", "wikitext-2-raw-v1", split="test")
+        text = "\n\n".join(ds["text"])
+    ids = tokenizer(text, return_tensors="pt").input_ids[0]
+    n_chunks = min(nsamples, len(ids) // seqlen)
+    print(f"calib: {n_chunks} chunks x {seqlen} tokens")
+
+    for i in range(n_chunks):
+        chunk = ids[i * seqlen:(i + 1) * seqlen].unsqueeze(0).to(device)
+        model(chunk)
+
+    for h in hooks:
+        h.remove()
+
+    return {k: (v[0] / v[1]) for k, v in acc.items()}, targets
+
+
+def qdq_g(xg, sg, bits):
+    lv = 2 ** (bits - 1) - 1
+    return torch.clamp(torch.round(xg / sg), -lv - 1, lv) * sg
+
+
+def mask_topk_group(score_g, p):
+    g = score_g.shape[-1]
+    k = max(1, int(round((1 - p) * g)))
+    if k >= g:
+        return torch.ones_like(score_g, dtype=torch.bool)
+    th = score_g.kthvalue(g - k + 1, dim=-1, keepdim=True).values
+    return score_g >= th
+
+
+def layer_stats(W, col_scale, p, bits, g):
+    out, inn = W.shape
+    nb = inn // g
+    Wg = W.reshape(out, nb, g)
+    Sg = (W.abs() * col_scale.view(1, -1)).reshape(out, nb, g)
+
+    mask = mask_topk_group(Sg, p)
+    Wpg = Wg * mask
+
+    Mg = Wg.abs().amax(dim=-1, keepdim=True).clamp_min(1e-12)
+    sg = Mg / (2 ** (bits - 1) - 1)
+    M2g = Wpg.abs().amax(dim=-1, keepdim=True).clamp_min(1e-12)
+    s2g = M2g / (2 ** (bits - 1) - 1)
+
+    errA = float(((qdq_g(Wpg, s2g, bits) - Wg) ** 2).mean())
+    errB = float(((qdq_g(Wg, sg, bits) * mask - Wg) ** 2).mean())
+    errA_old = float(((qdq_g(Wpg, sg, bits) - Wg) ** 2).mean())
+
+    rho = (M2g / Mg)
+    return {
+        "rho": float(rho.mean()), "rho_min": float(rho.min()),
+        "frac_groups_rho_lt_1": float((rho < 1 - 1e-6).float().mean()),
+        "delta_total": errA - errB, "delta_scale": errA_old - errA,
+        "errB": errB,
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--model", default="TinyLlama/TinyLlama-1.1B-Chat-v1.0")
+    ap.add_argument("--p", type=float, default=0.5)
+    ap.add_argument("--bits", type=int, nargs="+", default=[2, 4])
+    ap.add_argument("--groupsize", type=int, default=128)
+    ap.add_argument("--nsamples", type=int, default=32)
+    ap.add_argument("--seqlen", type=int, default=2048)
+    ap.add_argument("--out", default="rho_wanda.json")
+    args = ap.parse_args()
+
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    dt = torch.float16 if device == "cuda" else torch.float32
+    print(f"device={device} dtype={dt}")
+    tok = AutoTokenizer.from_pretrained(args.model)
+    model = AutoModelForCausalLM.from_pretrained(args.model, dtype=dt, low_cpu_mem_usage=True).to(device)
+    model.eval()
+
+    act, targets = collect_act_scale(model, tok, args.nsamples, args.seqlen, device)
+    print(f"collected act scale for {len(act)}/{len(targets)} linears")
+
+    results = []
+    for bits in args.bits:
+        rows, wsum = [], 0
+        agg = {"rho": 0.0, "delta_total": 0.0, "delta_scale": 0.0,
+               "frac_groups_rho_lt_1": 0.0}
+        for n, m in model.named_modules():
+            if n not in act or m.weight.dim() != 2:
+                continue
+            W = m.weight.detach().float().cpu()
+            cs = act[n].cpu().float()
+            if cs.numel() != W.shape[1]:
+                continue
+            g = args.groupsize
+            if W.shape[1] % g != 0:
+                g = math.gcd(W.shape[1], g)
+                if g < 8:
+                    continue
+            r = layer_stats(W, cs, args.p, bits, g)
+            nw = W.numel()
+            wsum += nw
+            for k in agg:
+                agg[k] += r[k] * nw
+            rows.append({"layer": n, "groupsize": g, **r})
+
+        for k in agg:
+            agg[k] /= max(wsum, 1)
+        shares = [abs(r["delta_scale"]) / abs(r["delta_total"])
+                  for r in rows if abs(r["delta_total"]) > 1e-12]
+        a = agg
+        print(f"\n=== bits={bits} p={args.p} g={args.groupsize} layers={len(rows)} ===")
+        print(f"  rho (鍔犳潈)            = {a['rho']:.4f}   1-rho^2 = {1-a['rho']**2:.4f}")
+        print(f"  鍚?rho<1 鐨勭粍鍗犳瘮      = {a['frac_groups_rho_lt_1']:.2%}")
+        print(f"  Delta_total           = {a['delta_total']:+.3e}")
+        print(f"  Delta_scale           = {a['delta_scale']:+.3e}")
+        if shares:
+            s = torch.tensor(shares)
+            print(f"  |scale|/|total|  涓綅 = {s.median():.2%}  鍧囧€?= {s.mean():.2%}")
+        results.append({"bits": bits, "weighted": agg, "n_layers": len(rows), "layers": rows})
+
+    with open(args.out, "w", encoding="utf-8") as f:
+        json.dump({"model": args.model, "p": args.p, "results": results}, f, ensure_ascii=False, indent=1)
+    print(f"\nwrote {args.out}")
+
+
+if __name__ == "__main__":
+    main()
+
+# 00 路 鍓嶄欢鏍搁獙锛圫0 gate锛?
+> 瑙勫垯锛氭瘡鏉″墠浠跺繀椤绘湁鍙偣寮€鐨勪竴鎵嬫潵婧愶紱鏌ヤ笉鍒板啓 **UNRESOLVED**锛屼笉鍐?搴旇鏄?銆?> 鏍搁獙鏃ワ細2026-11-26銆?
+## 鍒ゅ畾姹囨€?
+| # | 鍘熷闄堣堪 | 鍒ゅ畾 | 渚濇嵁 |
+| --- | --- | --- | --- |
+| V1 | ICLR 2026 宸叉妸"鍘嬬缉椤哄簭浼樺寲"褰㈠紡鍖栦负鍚堟硶闂 | 鉁?鎴愮珛 | arXiv:2603.18426 Problem 1锛圝oint Compression Order Optimization锛?|
+| V2 | Progressive Intensity Hypothesis = 寮辨壈鍔ㄥ厛銆佸己鎵板姩鍚?| 鉁?鎴愮珛 | 鍘熸枃 Hypothesis 1锛汫itHub README 鍚岃堪 |
+| V3 | 瀹樻柟浠ｇ爜搴?snudatalab/PQQP锛孭yTorch+accelerate+transformers锛屽惈 SparseGPT/QuaRot 杩愯鑴氭湰 | 鉁?鎴愮珛 | 浠撳簱 README + `src/scripts/run.sh` 瀹炶 |
+| V4 | 瀹樻柟瀹為獙鐜 A100 80GB | 鉁?鎴愮珛 | README锛歑eon Gold 6338 + A100 80GB锛孋UDA 12.1 |
+| V5 | 鐞嗚淇濊瘉**渚濊禆**鎵板姩"涓嶇浉浜? | 鈿狅笍 **鍗婄湡** | Theorem 1/2 鍓嶆彁纭负 Disjoint Selectivity锛圖ef. 5锛夛紱浣嗙 4 鑺傛湯鏄庢枃澹扮О骞叉壈涓嬩粛鍗曡皟 |
+| V6 | "ICLR 璁烘枃鐨勮璁哄拰鍚庣画瑙ｈ宸叉寚鍑鸿繖涓檺鍒? | 鉂?**涓嶆垚绔?* | 鍘熸枃鍙嶅悜澹扮О "holds under both disjoint and interfering scenarios, highlighting its general validity"锛涙湭妫€绱㈠埌浠讳綍"鎸囧嚭璇ラ檺鍒?鐨勬枃鐚?|
+| V7 | "閲嶅彔鏃堕『搴忎紭鍔胯鍙绠楅噸鍙犲害閲忕郴缁熸€т慨姝?鏄┖鐧?| 鉂?**涓嶆垚绔?* | Harma 2025 宸茬粰鍑洪潪姝ｄ氦鎬ф暟瀛﹁瘉鏄庯紝鏈哄埗鍗?閲嶈鎬ф帓搴忚鎵板姩"锛汸QQP C.5 宸叉妸杩欎釜瀵规墜瀹氭€т负"鑼冨洿绐? |
+| V8 | 鍙?4090 48G 鍙窇 7B | 鈿狅笍 **寰呭疄娴?* | 鍗曞崱 24G 杞?7B fp16锛堚増13.5GB锛? 鏍″噯鍙锛涗絾纾佺洏浠?70G锛屼笖 QuaRot 宄板€兼樉瀛樻湭娴?|
+| V9 | TMLR 寮哄埗 LaTeX 妯℃澘銆佸弻鐩层€丱penReview 鍖垮悕銆侀渶鎺ㄨ崘 AE | 鉁?鎴愮珛 | TMLR Author Guidelines 鍘熸枃 |
+| V10 | TMLR 涓嶆帴鍙椾細璁鏂囨墿灞曠増 | 鉁?鎴愮珛 | Editorial Policies 鍘熸枃锛堣涓嬶級 |
+| V11 | TMLR 鍏佽淇敼鍚庨噸鎶曪紙闇€閾炬帴鍏堝墠鎶曠锛?| 鉁?鎴愮珛 | "entered as a new submission and a link provided to the previously rejected submission as well as a description of the changes" |
+| V12 | AE 鍒濈瓫涓€鍛ㄥ唴瀹屾垚 | 鉁?鎴愮珛 | "An action editor will be assigned to the submission **within a week**"锛涘彲 desk reject |
+| V13 | TMLR 2025 骞村簳鑷?2026 骞村垵鏆傚仠鎶曠锛?026-01-06 鎭㈠ | 鉂?**UNRESOLVED** | 瀹樻柟 author-guide / editorial-policies / submissions 椤靛潎鏃犳澹版槑銆?*涓嶄簣閲囦俊**锛涗笖璇ユ椂鐐瑰凡杩囷紙浠婃棩 2026-11-26锛夛紝涓嶅奖鍝嶆帓鏈?|
+| V14 | 锛堟垜鏂规柊澧烇級TMLR 鏈変綔鑰呭勾搴﹂厤棰?| 鉁?鎴愮珛 | Generalized Harmonic Quota锛孨鈧?2, N鈧?9锛?*desk reject 涔熸秷鑰楅厤棰?* |
+
+## 鍏抽敭鍘熸枃寮曟枃锛堝彲閫愬瓧澶嶆牳锛?
+**TMLR 鍙屾姇绋夸笌鍘熷垱鎬?*
+> "Unlike many other journals, TMLR only accepts original contributions that don't reuse the authors' own prior work. In particular, we do not accept submissions that are expanded versions of conference papers. There should not be any reuse of written text, figures or results between the submitted paper and any paper which has been published, accepted for publication, or submitted in parallel at another archival, peer-reviewed venue."
+
+鈥斺€?<https://jmlr.org/tmlr/editorial-policies.html>
+
+**TMLR 璇勪及鍙ｅ緞**
+> "Papers that should not be accepted include papers that make bold statements unsupported by empirical or rigorous evidence, papers that aren't clearly written, papers that **incorrectly claim novelty over existing published work**..."
+
+**PQQP 瀵瑰共鎵扮殑瀹屾暣璁鸿瘉锛堝叏鏂囦粎姝や竴娈碉紝鏃犲畾鐞嗭級**
+> "Interference may or may not occur... In our primary focus of pruning and quantization, the magnitude of interference is determined by the pruning ratio p... This additional error depends only on pruning and enters additively into the order advantage, and thus remains independent of quantization strength while preserving the monotonic trend. Consequently, while exact outcomes may vary, 饾挏(f鈧佲啋f鈧? remains a monotonic function of C*_P 鈭?C_Q even under interference. In conclusion, Hypothesis 1 holds under both disjoint and interfering scenarios, highlighting its general validity."
+
+鈥斺€?arXiv:2603.18426v1 搂4 "Granularity and Interference"
+
+**PQQP 瀵瑰厛琛屽伐浣滅殑瀹氭€э紙鐢ㄤ簬纭鎾炶溅闈級**
+> "A notable attempt (Harma et al., 2025) presents a theoretical framework, proving the non-orthogonality of pruning and quantization, concluding that pruning followed by quantization is always preferable. However, the scope of the work remains narrow..."
+
+**PQQP 闄勫綍 D.6 鍙嶄緥鍒嗘瀽鐨勫墠鎻愶紙鍏抽敭瑁傜紳锛?*
+> "Under disjoint selectivity, each unit is exclusively assigned to one compression method, allowing us to partition the units into four disjoint groups..."
+> "Lastly, in practical situations, increasing C_P may result in increase of order-affected layers, leading to a violation of the hypothesis."
+
+## 鐜浜嬪疄锛堝疄娴嬶紝闈炴帹鏂級
+
+| 妫€鏌?| 缁撴灉 | 鍛戒护 |
+| --- | --- | --- |
+| SSH | key 璁よ瘉鍙敤锛宍ubuntu@223.107.73.4:1606` | `ssh -p 1606 ubuntu@... whoami` |
+| GPU | `NVIDIA GeForce RTX 4090 D, 24564 MiB` 脳2 | `nvidia-smi --query-gpu=...` |
+| 纾佺洏 | `/dev/mapper/ubuntu--vg-ubuntu--lv 489G 399G 70G 86%` | `df -h ~` |
+| Python | 3.12.3锛宍/usr/bin/python3` | `python3 --version` |
+| torch | **鏈畨瑁?*锛坕mport 澶辫触锛?| `python3 -c "import torch"` |
+| pip3 / conda | **PATH 涓笉瀛樺湪** | `which pip3 conda` |
+
+> 缁撹锛歚requirements.txt` 鎸囧畾 `torch==2.2.1+cu121`锛岃€?**torch 2.2 涓嶆彁渚?cp312 杞瓙**銆傜洿鎺ョ敤绯荤粺 Python 3.12 瀹夎浼氬け璐ャ€傚繀椤诲厛寤?Python 3.10/3.11 鐜锛坢iniforge 鎴?conda锛夈€?*杩欐槸浼氭氮璐逛竴鍛ㄧ殑鍧戯紝宸叉彁鍓嶆帓鎺夈€?*
+
+## 妫€绱㈣鐩栧害锛堣瘹瀹炲０鏄庯級
+
+| 椤?| 鍊?|
+| --- | --- |
+| 鍏嶈垂婧愬彲杈?| **5 / 14**锛歄penAlex(200)銆乤rXiv(200)銆丆rossref(200)銆丒urope PMC(200)銆丏OAJ(200) |
+| 闄嶇骇 | Semantic Scholar **HTTP 429**锛堟湭瑕嗙洊锛?|
+| 鎭掔己鍙ｏ紙璁㈤槄澧?鏃犲厤璐?API锛?| Google Scholar銆乄eb of Science銆丼copus銆丣CR銆佷腑绉戦櫌鍒嗗尯銆丆NKI銆佷竾鏂广€佺淮鏅?|
+| coverage gate verdict | `warn`锛坰ource_coverage warn锛沶ovelty_bound **skip**鈥斺€旀湰闃舵鏈笅 gap 鍒ゅ畾锛屾晠涓嶄骇 bound 淇″彿锛?|
+
+> **涓嶅緱琛ㄨ堪涓?宸叉煡鍏?/ 纭瘉绌虹櫧"銆?* 姝ｇ‘琛ㄨ堪锛氬湪 OpenAlex/arXiv/Crossref/Europe PMC/DOAJ 浜斾釜鍙揪婧愪笂鏈懡涓煇鍓嶄綔 鈮?璇ュ墠浣滀笉瀛樺湪锛汫S/WoS/Scopus/CNKI 鏈鐩栥€傚師濮?JSON 瑙?`literature/sources.json`銆乣literature/coverage_findings.json`銆?
+# 01 路 鏂囩尞缁艰堪锛氬帇缂╅『搴忋€佺畻瀛愬共鎵颁笌鍙绠楅噸鍙?
+> 妫€绱㈠紡銆佸師濮嬩骇鐗╀笌瑕嗙洊搴﹁ `00-鍓嶄欢鏍搁獙.md` 鏈妭涓?`literature/`銆?> 鏈枃鎵€鏈?DOI/arXiv 鍙峰潎鍙栬嚜 OpenAlex / arXiv 瀹為檯杩斿洖锛涙湭鍙栧埌鑰呬笉鍐欑紪鍙枫€?
+## 0. 涓€鍙ヨ瘽鍦板浘
+
+杩欎釜棰嗗煙杩囧幓鍗佸勾榛樿"鍓灊涓庨噺鍖栨浜?锛?024鈥?025 鍑虹幇**绗竴娆℃暟瀛﹀惁璇?*锛?026 鍑虹幇**鎶婂惁璇佹帹骞挎垚鍗曡皟鎬у亣璁?*鐨勫伐浣溿€備笁骞翠箣鍐咃紝闂浠?椤哄簭鏃犲叧"璧板埌"椤哄簭鎸夊己搴︽帓搴?锛屼絾**"涓轰粈涔?鍜?浣曟椂澶辨晥"杩欎袱鍧椾粛鏄枃瀛楄璇?*銆?
+## 1. 涓夊眰鑴夌粶
+
+### 1.1 缁忓吀灞傦紙2018鈥?022锛夛細姝ｄ氦鎬ч粯璁や笌鑱斿悎鎼滅储
+
+| 宸ヤ綔 | 骞翠唤 | 瑙掕壊 | 鍏抽敭鐐?|
+| --- | --- | --- | --- |
+| Pruning and quantization for DNN acceleration: A survey | 2021 | 濂犲熀 | DOI `10.1016/j.neucom.2021.07.045`锛汷penAlex 琚紩 1310銆傛妸涓ょ被鏂规硶骞剁疆锛屼絾鏈鐞嗙浉浜掍綔鐢?|
+| APQ: Joint Search for Network Architecture, Pruning and Quantization Policy | 2020 | 閲岀▼纰?| 鎶婁笁鑰呮斁杩涘悓涓€鎼滅储绌洪棿锛汷penAlex 琚紩 281 |
+| Bayesian Bits: Unifying Quantization and Pruning | 2020 | 閲岀▼纰?| 鐢ㄧ粺涓€鏉惧紱鎶婇噺鍖栦笌鍓灊鍐欐垚涓€涓彲寰棶棰橈紱琚紩 178 |
+| Differentiable Joint Pruning and Quantization for Hardware Efficiency | 2020 | 閲岀▼纰?| 纭欢绾︽潫涓嬬殑鍙井鑱斿悎锛涜寮?117 |
+| Optimal Brain Compression (OBC) | 2022 | 閲岀▼纰?| DOI `10.52202/068431-0323`锛涜寮?521銆?*椤哄簭鎵ц鐨勮宸ˉ鍋挎鏋?*锛屾槸"椤哄簭"闂鐨勪簨瀹炴簮澶达紝浣嗗畠浼樺寲鐨勬槸姣忔鐨勮ˉ鍋匡紝涓嶆槸椤哄簭鏈韩 |
+| PQK: Pruning, Quantization, Knowledge Distillation | 2021 | 甯歌 | 涓変欢濂椾覆鑱旓紱PQQP 灏嗗叾褰掍负"榛樿姝ｄ氦"鐨勪竴绫?|
+| Towards Optimal Compression: Joint Pruning and Quantization | 2023 | 鏂伴攼 | OpenAlex 琚紩 12锛涗粛灞炶仈鍚堜紭鍖栵紝涓嶈璁洪『搴?|
+
+**璇绘硶**锛氳繖涓€灞傝В鍐崇殑鏄?鑳戒笉鑳藉悓鏃跺帇"锛岄璁句簡"鍏堝悗鏃犳墍璋?銆侽BC 宸茬粡鍐呭惈"椤哄簭浼氬奖鍝嶈ˉ鍋?鐨勭瀛愶紝浣嗘病浜烘妸瀹冨綋鐮旂┒瀵硅薄銆?
+### 1.2 杞姌灞傦紙2024鈥?025锛夛細闈炴浜ゆ€х殑绗竴娆¤瘉鏄?
+**Harma et al., "Effective Interplay between Sparsity and Quantization: From Theory to Practice"** 鈥?arXiv:2405.20935锛坴1 2024-05-31锛寁2 2025-01-28锛夛紝OpenAlex 琚紩 33銆?
+鎽樿鍘熸枃缁欏嚭涓夋潯纭粨璁猴細
+
+1. "we provide the **first mathematical proof that sparsity and quantization are non-orthogonal**"锛?2. 椤哄簭涓轰粈涔堥噸瑕侊細**"applying quantization before sparsity may disrupt the relative importance of tensor elements, which may inadvertently remove significant elements"**锛?3. 鍗充娇椤哄簭姝ｇ‘锛?the compounded errors ... can significantly harm accuracy"銆?
+**杩欐槸涓庝綘鍛介鏈€鐩存帴鎾炶溅鐨勪竴绡?*锛氬畠宸茬粡鎶?閲嶅彔/骞叉壈"鐨勬満鍒讹紙閲嶈鎬ф帓搴忚鎵板姩锛夊舰寮忓寲浜嗐€侾QQP 瀵瑰畠鐨勫畾鎬ф槸"鑼冨洿绐?鈥斺€斿彧瑕嗙洊 magnitude-based pruning + max-scaled block quantization銆佸彧瑕嗙洊鍓灊+閲忓寲涓や欢濂椼€佸彧瑕嗙洊 decoder LLM銆?
+**鍚屽眰鍏跺畠宸ヤ綔**
+
+| 宸ヤ綔 | 骞翠唤 | 鍏抽敭鐐?|
+| --- | --- | --- |
+| SLiM: One-shot Quantization and Sparsity with Low-rank Approximation | 2025 | arXiv:2410.09615锛岃寮?20锛涗竴娆℃€ц仈鍚堬紝涓嶅仛椤哄簭 |
+| SpinQuant: LLM quantization with learned rotations | 2025 | arXiv:2405.16406锛岃寮?687锛?*鏃嬭浆鍩洪噺鍖?*鐨勪唬琛紝鐩存帴鍐冲畾"unit 绮掑害"璇箟 |
+| Is 2:4 Sparsity Still Worth It? | 2026 | arXiv:2610.28947锛?026-10-20锛夛紱绛夋瘮鐗逛笅"鍔?2:4 杩樻槸闄嶇簿搴?锛屽伐绋嬭酱锛岄潪鐞嗚杞?|
+
+### 1.3 鍓嶆部灞傦紙2026锛夛細Progressive Intensity Hypothesis
+
+**PQQP** 鈥?arXiv:2603.18426锛?026-03-19 鎻愪氦锛夛紝ICLR 2026锛孫penReview `KWtOTMMvKU`銆?
+璐＄尞缁撴瀯锛堥€愭潯瀵瑰簲鍘熸枃锛夛細
+
+| 浠?| 鍐呭 | 褰㈠紡鍖栫姸鎬?|
+| --- | --- | --- |
+| Problem 1 | 鑱斿悎鍘嬬缉椤哄簭浼樺寲锛氬湪鏂规硶闆嗗悎涓婃壘鏈€浼樻帓鍒?| 褰㈠紡鍖?|
+| Def. 5 | **Disjoint Selectivity**锛氭瘡涓?unit 鏈€缁堝彧琚竴绉嶆柟娉曞鐞?| 褰㈠紡鍖?|
+| Thm 1 | 涓嶇浉浜や笅 `A(f1鈫抐2) = 尾路(危_{G2}g 鈭?危_{G1}g)`锛屽彧鏈?搴忎緷璧?unit"璐＄尞宸紓 | 鏈夎瘉鏄庯紙闄勫綍 B.1锛?|
+| Assump. 2 | 鍓灊杩戞棤鎹燂紙`M(蠁)鈭扢(P(蠁)) 鈮?未`锛? 閲忓寲璇樊瀵圭О闆跺潎鍊奸珮鏂?| 鏄惧紡鍋囪 |
+| Thm 2 | 鍗曡皟鎬э細`A(Q鈫扨)` 闅?CER 宸?`C*_P 鈭?C_Q` 鍗曡皟澧?| 鏈夎瘉鏄庯紙闄勫綍 B.2锛夛紝**鍓嶆彁浠嶆槸 disjoint** |
+| Def. 6 + 涓€娈佃瘽 | 骞叉壈 螖锛氬綋 `t_P < t_Q` 鏃跺壀鏋濋儴鍒嗘竻闄ら噺鍖?group | **鍙湁瀹氫箟 + 鏂囧瓧璁鸿瘉锛屾棤瀹氱悊** |
+| 闄勫綍 D.6 | 鍙嶄緥涓夊垎绫伙細鎬ц兘宕╁ / 鍏ㄩ噺閲嶈 / 搴忎緷璧栧眰澧炲 | 鍒嗘瀽鍓嶆彁浠嶅啓 "Under disjoint selectivity" |
+
+**鍒ゅ畾**锛氳繖灏辨槸"闂琚舰寮忓寲"鐨勭‘鍒囦綅缃€傚畠鎶?Harma 鐨勪簩鍊肩粨璁猴紙P鈫扱 鎭掍紭锛夋帹骞挎垚"鎸夊己搴︽帓搴?锛屽苟鎶婇€傜敤闈㈡墿鍒?3 绉嶅壀鏋?脳 4 绉嶉噺鍖?脳 璇█/瑙嗚銆?
+## 2. 鏂规硶璋辩郴
+
+```
+                    鈹屸攢鈹€ 鑱斿悎鎼滅储娲撅紙APQ / Bayesian Bits / Towards-Optimal-2023锛?                    鈹?     鐩爣锛氭壘鍒拌仈鍚堥厤缃紱椤哄簭瑙嗕负瀹炵幇缁嗚妭
+姝ｄ氦鎬ч粯璁?鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹€鈹?                    鈹溾攢鈹€ 椤哄簭鏃犲叧鐨勪覆鑱旀淳锛圥QK / Deep Compression of Transformer / Shinde 2024锛?                    鈹?     鐩爣锛氬悇鑷渶浼橈紱涓嶅嚭閿欏氨绠楀畬
+                    鈹?                    鈹斺攢鈹€ 鐩镐簰浣滅敤娲?鈹€鈹€鈹攢鈹€ 缁忛獙鍙嶄緥锛圵ang 2020 / Wu 2023 int4 composability / Yu 2023 GPU-friendly sparsity锛?                                     鈹?     鐩爣锛氭姤鍛?杩欐牱鏇村ソ"锛屾棤鐞嗚
+                                     鈹溾攢鈹€ 鐞嗚鍚﹁瘉锛圚arma 2025锛?                                     鈹?     鐩爣锛氳瘉闈炴浜わ紱缁撹浜屽€硷紙P鈫扱 鎭掍紭锛夛紱鑼冨洿绐?                                     鈹斺攢鈹€ 寮哄害鎺掑簭锛圥QQP 2026锛?                                            鐩爣锛氬崟璋冩€у亣璁?+ 骞垮害瀹炶瘉锛涘共鎵板尯鍙湁鏂囧瓧璁鸿瘉
+```
+
+**鏈浠讳綍涓€鏀崰鎹殑浣嶇疆**锛氭妸"骞叉壈"褰撴垚涓€涓?*鍙祴閲忕殑閲?*锛岀粰鍑哄畠鐨勯棴寮?鐣岋紝骞剁敤瀹冮娴嬮『搴忎紭鍔跨殑绗﹀彿涓庡箙搴︺€侶arma 璇佷簡"闈為浂"锛孭QQP 璇?鍙姞涓斾笉鏀瑰彉鍗曡皟"锛?*娌′汉缁欏嚭 螖 鐨勮〃杈惧紡**銆?
+## 3. 鏈В闂鍦板浘锛坓ap 鈫?璇佹嵁锛?
+| ID | 缂哄彛 | 璇佹嵁锛堝師鏂囦綅缃級 | 鍙仛鎬?|
+| --- | --- | --- | --- |
+| G1 | 骞叉壈椤?螖 鏃犻棴寮?鏃犵晫锛屽彧鏈?鍔犳€т笖涓庨噺鍖栧己搴︽棤鍏?鐨勬柇瑷€ | 2603.18426 搂4 鏈 | 楂橈細鍙洿鎺ョ敱鍒嗙粍閲忓寲璇樊妯″瀷鎺ㄥ嚭 |
+| G2 | Def. 5 鐨勭矑搴﹀垽鎹亣璁句袱绉嶆柟娉曞叡浜悓涓€鍧愭爣绯伙紱鏃嬭浆鍩洪噺鍖栵紙QuaRot / SpinQuant锛変笅"unit 绮掑害"璇箟鏈畾涔?| Def. 5 + 瀹樻柟 `main.py` 涓?`rotate_model` 鏃犳潯浠跺厛鎵ц | 楂橈細鏃嬭浆鏄浜ゅ彉鎹紝鍙樉寮忚拷韪帺鐮佹墿鏁?|
+| G3 | 椤哄簭浼樺娍鏄惁瀛樺湪**绋冲畾鍙嶅彿鍖洪棿** | D.6 鍙壙璁?`C_P` 杞?diminishing advantage"锛屾湭缁欏弽鍙峰垽鎹?| 涓細闇€鍙楁帶瀹為獙 |
+| G4 | 閲嶅彔搴﹂噺鑳藉惁**鍏嶈窇鍙屽簭**璁＄畻锛圓E/瀹＄浜哄繀闂級 | 鏃犱换浣曞伐浣滄秹鍙?| 楂橈細鍗曞簭閲忓寲 + 閲嶇畻 saliency 鍗冲彲 |
+| G5 | 椤哄簭瀵硅仈鍚堝帇缂╁笗绱墭鍓嶆部鐨勫伐绋嬪悗鏋?| 鏃犱汉閲忓寲 | 浣庯紙宸ョ▼鍚戯紝TMLR 涓嶇湅閲嶏級 |
+
+## 4. 鏈€鍍忎綘鐨勪簲绡囷紙鎾炶溅鍒嗘瀽锛岄潪鍒ゅ喅锛?
+> 鐩镐技搴︿粎琛?涓婚鎺ヨ繎"锛宯ovel 缁堝垽褰?`light-idea-critique` + 浜恒€?
+| 鎺掑悕 | 宸ヤ綔 | 涓庝綘鐨勯噸鍙?| 浣犵殑 delta 蹇呴』鏄粈涔?|
+| --- | --- | --- | --- |
+| 1 | PQQP 2026 | 鍚屼竴鍋囪銆佸悓涓€绠楀瓙瀵?| 蹇呴』缁欏嚭瀹?*娌℃湁**鐨勪笢瑗匡細螖 鐨勮〃杈惧紡 + regime 鍒ゆ嵁锛涗笉鑳藉彧璇?椤哄簭浼氬亸绉? |
+| 2 | Harma 2025 | 骞叉壈鏈哄埗锛堥噸瑕佹€ф壈鍔級 | 蹇呴』瓒呭嚭"magnitude pruning + max-scaled quant"鐨勮寖鍥达紝涓旂粰鍑?*瀹氶噺**鑰岄潪浜屽€肩粨璁?|
+| 3 | Is 2:4 Sparsity Still Worth It? 2026 | "涓嬩竴姝ヨ鍋氫粈涔?鐨勯『搴忓喅绛?| 瀹冩祴纭欢/绛夋瘮鐗癸紝浣犳祴鐞嗚鏈哄埗锛涗笉瑕佺 kernel 鍩哄噯 |
+| 4 | SLiM 2025 | 涓€娆℃€ц仈鍚堥噺鍖?绋€鐤?| 瀹冩秷瑙ｉ『搴忥紝浣犺В閲婇『搴忥紱绔嬪満鐩稿弽锛屼笉鎾?|
+| 5 | OBC 2022 | 椤哄簭鎵ц鐨勮宸ˉ鍋?| 瀹冩寜缁欏畾椤哄簭浼樺寲琛ュ伩锛屼綘鎶婇『搴忔湰韬綋鍙橀噺 |
+
+## 5. 缁撹锛氫綘鑳界珯鐨勪綅缃?
+涓夊彞璇濓紝鎸夊彲鐢ㄦ€ф帓搴忥細
+
+1. **锛堟帹鑽愶級regime 閿欓厤 + 鍙绠楅娴嬪櫒**锛歅QQP 鐨勫畾鐞嗗彧鍦ㄤ笉鐩镐氦鍖烘垚绔嬶紝涓诲疄楠屽嵈鍦ㄥ共鎵板尯锛涘湪骞叉壈鍖哄畾涔夊彲娴嬮噺鐨勯噸鍙犲害 魏锛岀粰鍑?螖(魏, q) 鐨勪竴闃惰〃杈惧紡锛岄娴嬪苟楠岃瘉椤哄簭浼樺娍鐨勫弽鍙枫€?2. 锛堝閫夛級**鏃嬭浆鍩轰笅鐨勭矑搴﹁涔?*锛氳瘉鏄?QuaRot 绫绘棆杞娇 Def. 5 鐨勭矑搴︽瘮杈冨け鏁堬紝缁欏嚭鏃嬭浆涓嶅彉鐨勯噸鍙犲畾涔夈€傞闄╋細闇€瑕佹洿纭殑鏁板銆?3. 锛堜笉鎺ㄨ崘锛?*鍗曠函琛ュ疄楠?*锛氬湪浠讳綍 TMLR 鍙ｅ緞涓嬮兘杩囦笉浜?original contribution"銆?
+> 瑕嗙洊搴︽彁閱掞細浠ヤ笂"鏈€鍍忕殑浜旂瘒"鏉ヨ嚜 5 涓彲杈炬簮銆侴oogle Scholar / WoS / Scopus / CNKI 鏈鐩栵紝**涓嶆帓闄ゅ瓨鍦ㄦ湭鍛戒腑鐨勬洿杩戝墠浣?*銆傝嫢浣犳墍鍦ㄦ満鏋勬湁 WoS/Scopus 鏉冮檺锛屽鍑洪褰曞悗鍙仛浜ゅ弶鏍稿锛坄source_router.py --import`锛夈€?
+# 02 路 鍛介閲嶆瀯锛坴3锛?026-11-26 淇锛?
+> 鐘舵€侊細**S0 鍚堟垚楠岃瘉宸插畬鎴愶紝P3 鎾ゅ洖銆丳2 闄嶇骇**锛堢粨鏋滆 `experiments/synthetic/RESULTS.md`锛夈€傛湰鑺傛帹瀵间负鑽夌锛屼笉寰楃洿鎺ュ啓鍏ユ姇绋裤€?> v1鈫抳2锛氬垹闄?鎴戜滑鍙戠幇灏哄害閫氶亾"锛圚arma 宸叉樉寮忕敤浣滃墠鎻愶級銆?> v2鈫抳3锛?*P3锛堥娴嬪弽鍙凤級琚悎鎴愯瘉鎹惁鎺?*鈥斺€旂函灏哄害閫氶亾 螖 鎭掍负璐熶笖浠呭崰閲忓寲璇樊 1.0鈥?.5%锛屾棤娉曠炕杞鍙凤紱鏂板 P2'锛堥€氶亾鍒嗚В涓庝笂鐣岋級銆?
+## 0. 涓轰粈涔堝師鍛介涓嶈兘鐢紙淇濈暀锛?
+| 鍘熷懡棰?| 闂 |
+| --- | --- |
+| "PQQP 鍦ㄦ壈鍔ㄤ笉鐩镐氦鍋囪涓嬫垚绔? | 浜嬪疄閿欒銆傚師鏂囧０绉板共鎵颁笅涔熸垚绔嬶紙搂4 鏈锛?|
+| "鎴戜滑琛ㄦ槑閲嶅彔鏃堕『搴忎紭鍔垮彲棰勬祴鍋忕Щ" | 鏈哄埗锛堥噸瑕佹€ф帓搴忚鎵板姩锛夊凡琚?Harma 2025 褰㈠紡鍖?|
+| "缁欏嚭閲嶅彔鎰熺煡鐨勪慨姝ｆ潯浠? | 涓?PQQP Def. 6 鐨勫共鎵?螖 鍚屼竴瀵硅薄锛屼笉缁欒〃杈惧紡灏卞彧鏄崲鍚嶈瘝 |
+
+## 1. 涓や釜鏃㈡湁鐞嗚鐨勫叡鍚屽墠鎻愶紙鏈枃鐨勭湡姝ｈ捣鐐癸級
+
+### 1.1 Harma et al. 2025 鐨勫墠鎻愶紙鏄惧紡锛?
+- 閲忓寲妯″瀷锛欴ef. 3.1锛宍scale = max(|x鈧亅,鈥?|x鈧檤)`锛宍s = scale/(2^{m鈭?}鈭?)`銆?- 鏍稿績瀹氱悊锛歚q鈭榮`锛堝厛绋€鐤忓悗閲忓寲锛?*涓嶅紩鍏ラ澶栬宸?*锛屾晠"鍏堢█鐤忓悗閲忓寲"鏈€浼樸€?- **瀹氱悊璇佹槑鐨?main idea锛堝師鏂?搂3.1锛岄€愬瓧锛?*锛?
+> "The main idea behind the proof is that as the sparsity transformation **does not prune the largest element in the block**, the `scale` quantization parameter **remains unchanged**."
+
+鍗筹細鏁翠釜"鍏堢█鐤忔洿浼?鐨勭粨璁猴紝寤虹珛鍦?**鍧楀唴鏈€澶у厓瀛樻椿 鈫?scale 涓嶅彉** 涔嬩笂銆傚叾闄勫綍 M 鐨?correction 鍚戦噺涔熷彧瑕嗙洊琚壀鍏冪礌锛坄蔚虄_{q鈭榮}(w)_i = 鈭捨礯q(w)_i` 鑻?`s(w)_i=0`锛屽惁鍒?0锛夛紝鍥犱负淇濈暀鍏冪礌鐨?scale 琚涓烘病鍙樸€?
+### 1.2 涓轰粈涔?灏哄害閫氶亾"涓嶆槸鏈枃璐＄尞
+
+`scale` 浼氶殢鍓灊鏀瑰彉銆佷笖鏀瑰彉閲忎笌閲忓寲璇樊鐩存帴鐩稿叧鈥斺€?*杩欎竴鐐?Harma 宸叉樉寮忚瘑鍒苟鐢ㄤ綔鍓嶆彁**銆傚洜姝わ細
+
+> 鉂?涓嶅緱澹扮О"鎴戜滑鍙戠幇鍓灊浼氭敼鍙橀噺鍖栧昂搴?銆?> 鉂?涓嶅緱澹扮О"鎴戜滑棣栨缁欏嚭灏哄害涓庨噺鍖栬宸殑鍏崇郴"銆?
+### 1.3 PQQP 鐨勫墠鎻愶紙闅愬惈锛?
+- Def. 5 鐢?*绮掑害姣旇緝**鍒ゅ畾 disjoint锛歚t_P 鈮?t_Q` 涓嶇浉浜わ紝`t_P < t_Q` 骞叉壈銆?- 骞叉壈鍖虹殑缁撹鏄?*涓€娈垫枃瀛?*锛?This additional error depends only on pruning and enters additively into the order advantage, and thus remains **independent of quantization strength**."
+- 杩欏彞璇濈瓑浠蜂簬璇达細骞叉壈椤逛笉鍚?`b`銆傝€?搂1.2 鐨勫昂搴﹂」鍚?`4^{鈭抌}`銆?
+### 1.4 涓ょ鍓灊鍣紝涓ょ鍛借繍锛堝叧閿尯鍒嗭級
+
+| 鍓灊鏃?| 閫夎皝鍓?| 鍧楀唴鏈€澶у厓浼氳鍓帀鍚?| Harma 瀹氱悊鍓嶆彁 | 缁撹 |
+| --- | --- | --- | --- | --- |
+| magnitude锛堟寜 `\|w\|`锛?| 缁濆鍊兼渶灏忚€?| **涓嶄細**锛堟渶澶у厓蹇呯暀锛?| 鉁?鎴愮珛 | scale 涓嶅彉锛宍q鈭榮` 鏃犻澶栬宸?|
+| SparseGPT锛圚essian 鏄捐憲搴︼級 | 鏄捐憲搴︽渶浣庤€?| **浼?*锛堜笌骞呭€兼棤鍏筹級 | 鉂?**澶辨晥** | scale 鍙樺皬锛宍q鈭榮` 浜х敓棰濆璇樊 |
+| Wanda锛坄\|w\|路鈥杧鈥朻锛?| 涔樼Н鏈€灏忚€?| **鍙兘**锛堝ぇ鏉冮噸 + 灏忔縺娲伙級 | 鉂?鍙兘澶辨晥 | 寰呭疄娴?|
+
+**杩欏氨鏄叏鏂囩殑绔嬭鏀偣**锛氫笉鏄?鏈夐噸鍙犳椂浼氭€庢牱"锛岃€屾槸"涓や釜鏃㈡湁鐞嗚閮藉亣瀹氬潡鍐呮渶澶у厓瀛樻椿锛涚幇浠ｆ樉钁楀害鍓灊鍣?*鎭板ソ鎵撶牬杩欎釜鍋囧畾**锛岃€屽畠浠鏄綋鍓?LLM 鍘嬬缉鐨勪富鍔?銆?
+## 2. 褰㈠紡鍖栵細蟻銆侀棴寮忎笌浣嶅鏍囧害
+
+璁惧畾鍚?搂1.1銆備护缁?`j` 鐨勫師鏈€澶?`M_j`銆佸壀鏋濆悗淇濈暀鍏冪礌鐨勬渶澶?`M'_j`锛屽畾涔?
+```
+蟻_j = M'_j / M_j 鈭?(0, 1]        锛坥utlier 瀛樻椿鐜囷級
+魏_out = 危_j (n_j^keep / n) 路 蟻_j  锛堥€愬眰/鍏ㄦā鍨嬭仛鍚堬紝鍙敱鍗曟鍓灊鍓嶅悜绠楀嚭锛?```
+
+缁勫昂搴﹀彉涓?`s'_j = 蟻_j s_j`锛屼繚鐣欏厓绱犻噺鍖栬宸湡鏈?`鈭?(s'_j)虏 鈭?蟻_j虏 M_j虏 / c_b虏`锛宍c_b = 2^{b鈭?}鈭?`銆傛晠
+
+```
+螖_scale 鈭?鈭?危_j n_j^keep 路 E[蔚虏] 路 (1 鈭?蟻_j虏) 鈭?鈭?(1 鈭?魏_out虏) 路 4^{鈭抌}
+```
+
+**涓ゆ潯鍙敤浜庡惁璇佹湰鏂囩殑鎺ㄨ**
+
+| # | 鎺ㄨ | 鑻ヨ鎺ㄧ炕 |
+| --- | --- | --- |
+| C1 | `蟻_j = 1 鈭€j` 鈬?`螖_scale = 0`锛圚arma 鎯呭舰锛屽厛绋€鐤忔棤棰濆璇樊锛?| 瀹炴祴 `蟻<1` 鍗?`螖_scale鈮?` 鈫?闂紡閿?|
+| C2 | `螖_scale` 瀵逛綅瀹芥寜 `4^{鈭抌}` 缂╂斁锛堥潪"涓庨噺鍖栧己搴︽棤鍏?锛?| 瀹炴祴鏂滅巼涓嶉殢 b 鍙樺寲 鈫?P2 姝?|
+
+## 3. 涓変釜鍙瘉浼懡棰橈紙v2锛?
+### P1锛堣瘖鏂紝鏈€绋筹紝宸插彲鐢辩幇鏈夋潗鏂欐敮鎸侊級
+> **PQQP 鐨勫崟璋冩€у畾鐞嗕笌鍏朵富瀹為獙涓嶅湪鍚屼竴 regime銆?*
+> Theorem 2 鍓嶆彁涓?Disjoint Selectivity锛坄t_P 鈮?t_Q`锛夛紱涓诲疄楠岀敤 SparseGPT/Wanda锛堟潈閲嶇骇锛宍t_P` 鏈€缁嗭級+ 缁勯噺鍖栵紙`t_Q=128`锛夛紝鍗?`t_P < t_Q`锛屽睘鍏?Figure 2(b) 骞叉壈鍖恒€?> 鍙満妫€锛氭妸 3 绉嶅壀鏋濈殑绮掑害鎶曞奖鍒伴噺鍖栫粍涓婏紝缁熻"琚儴鍒嗘竻闄ょ殑缁?鍗犳瘮銆傞鏈?unstructured 鈮?2:4 > structured(=0)銆?> **鎺ㄧ炕鏉′欢**锛氬畼鏂瑰疄楠岀殑閲忓寲缁勫ぇ灏?鈮?鍓灊绮掑害锛堝疄闄呰惤鍦?disjoint 鍖猴級銆?
+### P2锛堢悊璁猴紝v2 閲嶅啓锛?> **"鍏堢█鐤忓悗閲忓寲涓嶅紩鍏ラ澶栬宸?鐨勭粨璁轰緷璧?鍧楀唴鏈€澶у厓瀛樻椿"杩欎竴鍓嶆彁锛涙樉钁楀害鍓灊鍣ㄦ墦鐮磋鍓嶆彁锛屼娇閲忓寲灏哄害鎸?蟻 鏀剁缉锛屼骇鐢熸寜 `4^{鈭抌}` 缂╂斁鐨勯澶栭」鈥斺€旇繖鐩存帴鍚﹁瘉 PQQP "骞叉壈椤逛笌閲忓寲寮哄害鏃犲叧"鐨勫０绉般€?*
+> 鍒ゆ嵁锛氬悎鎴愬紶閲忎笂 `螖_scale` 瀵?`b` 鐨勫疄娴嬫枩鐜?鈮?`鈭抣og 4`锛涚湡瀹炴ā鍨嬩笂 SparseGPT 鐨?`魏_out` 鏄捐憲浣庝簬 magnitude 鍓灊銆?> **鎺ㄧ炕鏉′欢**锛歋parseGPT 鐨?`魏_out 鈮?1`锛堝嵆瀹為檯涔熶笉鍓渶澶у厓锛夆啋 P2 姝汇€?
+### P3锛堝凡鎾ゅ洖锛?026-11-26锛?
+> ~~椤哄簭浼樺娍瀛樺湪鍙嶅彿鍖猴紝浣嶇疆鐢?`(魏_out, b)` 棰勬祴銆倊~
+>
+> **鎾ゅ洖鐞嗙敱锛圫0 瀹炴祴锛宍experiments/synthetic/RESULTS.md`锛?*锛氶殧绂诲昂搴﹂€氶亾鍚?`螖` **鎭掍负璐?*锛堝缁堝埄浜?鍓灊鍏?锛夛紝涓斾粎鍗犻噺鍖栬宸殑 **1.0鈥?.5%**锛坧=0.9 鏈€鍧忔儏褰級锛沚=2 鏃堕棴寮忓亸宸揪 30鈥?5 鍊嶃€傝閲忕骇涓嶈冻浠ョ炕杞敱鍒ゆ嵁閫氶亾涓庡熀椤瑰喅瀹氱殑绗﹀彿銆?> **鍘熷懡棰樹繚鐣欏湪姝や綔涓哄璁＄棔杩?*锛屼笉寰楀娲伙紝闄ら潪鐪熷疄妯″瀷瀹炴祴鍒?`(1鈭捪伮?` 璐＄尞 > 鍩洪」銆?
+### P2'锛坴3 鏂板涓诲紶锛?
+> **椤哄簭浼樺娍涓殑骞叉壈鍙垎瑙ｄ负涓や釜閲忕骇鎮畩鐨勯€氶亾锛?*
+> **鈶?灏哄害閫氶亾**鈥斺€斿彈 max 缁熻閲忓帇鍒讹紝閲忕骇 `鈮?(1鈭捪伮?路4^{鈭抌}`锛屽疄娴嬪崰閲忓寲璇樊 **1.0鈥?.5%**锛?> **鈶?鍒ゆ嵁閫氶亾**鈥斺€旈噺鍖栦娇鍧楀唴鍏冪礌骞跺垪锛屾敼鍙樺壀鏋濇樉钁楁€ф帓搴?鈫?鎺╃爜缈昏浆锛圚arma 鐨?`蔚_t`锛夛紝瀹炴祴鏈€楂?**26.7%**銆?> **绗﹀彿鐢卞垽鎹€氶亾鍐冲畾锛涘昂搴﹂€氶亾鍙仛鍚屽悜寰皟銆?*
+>
+> 杩欏悓鏃惰В閲婁袱浠朵簨锛?a) PQQP 鐨勫崟璋冩€т负浣曞湪骞叉壈鍖虹粡楠屼笂浠嶆垚绔嬧€斺€斿昂搴﹂€氶亾澶皬锛岀炕涓嶅姩锛?b) 鍏?骞叉壈椤逛笌閲忓寲寮哄害鏃犲叧"鐨勮〃杩颁负浣曞瓧闈笂閿欒鈥斺€旇椤瑰惈 `4^{鈭抌}`銆?>
+> **鍒ゆ嵁**锛氱湡瀹炴ā鍨嬩笂涓ら€氶亾鍗犳瘮鍙鐜帮紱涓?**magnitude 鍓灊涓?`蟻鈮?`銆佸昂搴﹂€氶亾绮剧‘涓?0锛岃€?`螖鈮?`** 鈥斺€旇瘉鏄庡垽鎹€氶亾鐙珛瀛樺湪銆?
+## 4. 瀹為獙璁捐鐨勫洜鏋滆瘑鍒紙鍏ㄦ枃鏈€寮虹殑涓€寮犺〃锛?
+鍚屼竴涓ā鍨嬨€佸悓涓€浣嶅銆佸悓涓€鍓灊姣旓紝**鍙崲鍓灊鍣?*锛屽嵆鍙 `魏_out` 浠?1 鎺夊埌 <1锛屼粠鑰屾妸 `螖_scale` 鍗曠嫭寮€鍏筹細
+
+| 鍓灊鍣?| `魏_out` 棰勬湡 | 棰勬祴鐨勯『搴忎紭鍔胯涓?|
+| --- | --- | --- |
+| 缁撴瀯鍖栵紙SLEB锛屾暣閫氶亾锛?| **= 1**锛堟暣缁勪竴璧锋秷澶憋級 | 鏃犲昂搴﹂」锛岄€€鍖栦负 disjoint锛屽崟璋冩€у簲鎴愮珛 |
+| 2:4 鍗婄粨鏋勫寲锛坢agnitude锛?| 楂橈紙鈮?.9鈥?锛?| 灏哄害椤瑰急锛屽熀鏈崟璋?|
+| magnitude 闈炵粨鏋勫寲 | 楂橈紙max 蹇呯暀锛?| 鏃犲昂搴﹂」 |
+| **SparseGPT** | **浣?* | **灏哄害椤瑰紑鍚紝浣?bit 涓嬫渶鏄撳弽鍙?* |
+| Wanda | 涓紙寰呮祴锛?| 浠嬩簬涓よ€呬箣闂?|
+
+> 娉ㄦ剰锛?*浣犲師鏂规鐨勮酱鏂瑰悜鏄弽鐨?*锛?闈炵粨鏋勫寲 鈫?2:4 鈫?缁撴瀯鍖?= 浠庝笉鐩镐氦鍒伴噸鍙?锛夈€傛寜 PQQP Def. 5锛岀粨鏋勫寲鏄?*涓嶇浉浜ょ**锛岄潪缁撴瀯鍖栨槸**骞叉壈绔?*銆備笂琛ㄤ负淇鐗堛€?
+## 5. Kill criteria锛堥娉ㄥ唽锛?
+| 缂栧彿 | 瑙﹀彂鏉′欢 | 澶勭疆 |
+| --- | --- | --- |
+| K1 | 鍚堟垚寮犻噺涓婇棴寮忓亸宸?> 20% | 鎺ㄥ閿欙紝閲嶆帹锛涗笉寰楅潬鎷熷悎鏁?|
+| K2 | 鍚勫壀鏋濆櫒 `魏_out` 宸紓 < 0.05 | 鍥犳灉璇嗗埆澶辫触锛孭2/P3 闄嶇骇 |
+| K3 | 鍏ㄧ煩闃?`A` 鎭掑悓鍙?| P3 姝伙紝鏀瑰啓涓?P1+P2 鐨勮瘖鏂鏂?|
+| K4 | SparseGPT 涓?magnitude 鐨?`魏_out` 鏃犳樉钁楀樊寮?| 鍚?K2 |
+| K5 | ~~Harma 宸插惈灏哄害閫氶亾~~ | **宸叉牳锛氬懡涓€傚凡閫氳繃 搂1.2 鐨?reframe 娑堝寲锛屼笉鍐嶆槸 kill锛岃€屾槸閫夐鍓嶆彁** |
+
+## 6. 涓€鍙ヨ瘽瀹氫綅锛堟憳瑕佺涓€娈碉紝v3锛?
+> The order advantage in joint compression is governed by two interference channels of very different magnitude: a scale channel, whose contribution is bounded by the survival of the block maximum and scales as `4^{鈭抌}` but amounts to only a few percent of quantization error, and a criterion channel, in which quantization reshapes the pruning saliency and can contribute up to 27%. We show that the sign of the order advantage is set by the criterion channel, which explains why the Progressive Intensity Hypothesis survives empirically in the interfering regime while its claim of quantization-strength independence is literally false.
+
+锛堜腑鏂囷細鑱斿悎鍘嬬缉鐨勯『搴忎紭鍔跨敱涓や釜閲忕骇鎮畩鐨勫共鎵伴€氶亾鏀厤鈥斺€斿昂搴﹂€氶亾鍙楀潡鍐呮渶澶у厓瀛樻椿绾︽潫銆佹寜 `4^{鈭抌}` 缂╂斁浣嗕粎鍗犻噺鍖栬宸櫨鍒嗕箣鍑狅紱鍒ゆ嵁閫氶亾涓噺鍖栭噸濉戝壀鏋濇樉钁楀害锛岃础鐚彲杈?27%銆傛垜浠〃鏄庣鍙风敱鍒ゆ嵁閫氶亾鍐冲畾锛岃繖鏃㈣В閲婁簡娓愯繘寮哄害鍋囪涓轰綍鍦ㄥ共鎵板尯缁忛獙涓婃垚绔嬶紝涔熻鏄庡叾"涓庨噺鍖栧己搴︽棤鍏?鐨勮〃杩板湪瀛楅潰涓婃槸閿欑殑銆傦級
+
+# 03 路 瀹為獙鏂规锛堜慨姝ｇ増锛?
+> 鍘熷垯锛氬厛闆舵垚鏈獙璇佺悊璁猴紝鍐嶈姳 GPU銆?*鍚堟垚寮犻噺楠岃瘉涓嶉€氳繃锛屼换浣曟ā鍨嬪疄楠岄兘涓嶅厑璁稿紑璺戙€?*
+
+## 闃舵 0 路 闆舵垚鏈紙0 GPU锛?鈥? 澶╋級
+
+| 姝ラ | 鍋氫粈涔?| 楠屾敹 |
+| --- | --- | --- |
+| S0.1 | 鍦?`experiments/synthetic/` 鐢?numpy 瀹炵幇瀵圭О鍒嗙粍閲忓寲鐨勭簿纭?MMSE锛屼笌 `02` 鐨勪竴闃堕棴寮忓姣旓紙闅忔満楂樻柉/閲嶅熬鏉冮噸锛宐 鈭?{2,3,4}锛宲 鈭?{0,0.3,0.5,0.7}锛?| 鍋忓樊 < 5%锛圞1 闃堝€?20%锛?|
+| S0.2 | 楠岃瘉 `螖_scale 鈭?4^{鈭抌}` 鏍囧害锛氬浐瀹?p锛岀敾 `log 螖_scale` vs `b` | 鏂滅巼 鈮?鈭抣og4 |
+| S0.3 | 楠岃瘉"max 琚壀"鏄€氶亾寮€鍏筹細浜轰负鏋勯€?max 瀛樻椿/琚壀涓ょ鎺╃爜 | 璇樊宸鍙峰彲棰勬祴 |
+
+> 杩欎竴姝ュ彧闇€瑕?numpy锛堟湰鍦板氨鏈夛級銆?*鍋氬畬 S0 灏辫兘鍒ゆ柇杩欑瘒璁烘枃鍊间笉鍊煎緱鍋?*锛屼笉鐢ㄧ 4090銆?
+## 闃舵 1 路 鍩嬬偣锛? 棰濆绠楀姏锛? 澶╋級
+
+鍦ㄥ畼鏂逛唬鐮佷笂鍙姞鏃ュ織锛屼笉鏀圭畻娉曪細
+
+- `src/prune_utils.py`锛氬壀鏋濆悗瀵煎嚭 `M_j`锛堢粍鍐呭師鏈€澶э級涓?`M'_j`锛堜繚鐣欏厓绱犳渶澶э級锛岃惤 `魏_out`銆?- `src/quant_utils.py` / `gptq_utils.py`锛氬鍑烘瘡缁?`s_j`銆乣c_b`銆佸疄闄呯粍澶у皬銆?- 鏂板 `code/instrument.py`锛氶€愬眰杈撳嚭 `{layer, group, M_j, M'_j, rho_j, bits, groupsize}` 鈫?JSONL銆?
+楠屾敹锛氫竴娆?`run.sh` 璺戦€氬悗锛孞SONL 琛屾暟 = 灞傛暟 脳 缁勬暟锛宍rho_j 鈭?(0,1]` 鏃犺秺鐣屻€?
+## 闃舵 2 路 鍙楁帶鎵紙2 GPU锛岀害 2鈥? 澶╋級
+
+### 2.1 鍥犲瓙璁捐锛堜笉鏄叏鍥犲瓙锛屾槸"鍥犳灉璇嗗埆"璁捐锛?
+| 鍥犲瓙 | 鍙栧€?| 鐞嗙敱 |
+| --- | --- | --- |
+| 妯″瀷 | Llama-2-7B, Llama-3-8B | fp16 鍚?鈮?3.5/16 GB锛屽崟鍗″彲杞斤紱瀹樻柟涔熸祴杩欎袱涓?|
+| 鍓灊鍣?| SLEB(缁撴瀯鍖? / 2:4 / Wanda / SparseGPT | 鍙崲鍓灊鍣ㄥ嵆鍙紑鍏?`螖_scale` 閫氶亾 |
+| 鍓灊姣?p | 0.3, 0.5, 0.7 | 瑕嗙洊"娓╁拰 鈫?宕╁鍓? |
+| 浣嶅 b | 2, 3, 4 | 浣庢瘮鐗规槸 `4^{鈭抌}` 鏁堝簲鐨勬斁澶у櫒 |
+| 椤哄簭 | P鈫扱, Q鈫扨 | 琚В閲婂彉閲?|
+| 閲忓寲鍣?| RTN 涓伙紝GPTQ/QuaRot 澶嶆牳 | RTN 鏈夐棴寮忥紱QuaRot 鏄畼鏂逛富璁剧疆 |
+
+**鏈€灏忓彲璇佷吉闆嗭紙鍏堣窇杩欎釜锛屸増24 娆★級**锛歀lama-2-7B 脳 {SLEB, 2:4, Wanda, SparseGPT} 脳 b 鈭?{2,4} 脳 p=0.5 脳 2 椤哄簭銆?**鎵╁睍闆?*锛氬姞鍏?Llama-3-8B 涓?GPTQ/QuaRot 澶嶆牳 鈫?绾?100+ 娆°€?
+### 2.2 鍗曟杩愯鎴愭湰锛堝緟瀹炴祴鏍囧畾锛屼笉鍐欐媿鑴戣鏁板瓧锛?
+鍗曟 = 鍔犺浇妯″瀷 + 128脳2048 鏍″噯 + wikitext2 鍥版儜搴︺€?**鍏堣窇 1 娆¤鏃?*锛屽啀涔樼粍鍚堟暟锛涙嵁姝ゅ喅瀹氭槸鍚︾爫鍥犲瓙銆?*涓嶈鍏堟壙璇?N 鍛ㄨ鐩?鍐嶅彂鐜拌窇涓嶅畬銆?*
+
+### 2.3 鎸囨爣
+
+| 鎸囨爣 | 瀹氫箟 | 鐢ㄩ€?|
+| --- | --- | --- |
+| `A` | `PPL(Q鈫扨) 鈭?PPL(P鈫扱)`锛堟垨璐熷洶鎯戝害宸級 | 琚В閲婂彉閲?|
+| `魏_out` | 閫愬眰 `蟻_j` 鐨勫姞鏉冨潎鍊?| 瑙ｉ噴鍙橀噺锛堝崟搴忓彲寰楋級 |
+| `螖_scale` | `02` 搂1.3 鐨勫疄娴嬪€?| 閫氶亾澶у皬 |
+| `蟻_j` 鍒嗗竷 | 閫愬眰鐩存柟鍥?| 鍒ゅ畾"max 鏄惁琚壀" |
+| `b*` | 浣?`A` 鍙樺彿鐨勪綅瀹?| P3 鐨勬牳蹇冮娴?|
+
+### 2.4 棰勬敞鍐岋紙璺戜箣鍓嶅喕缁擄級
+
+- 鍐欐锛氬亣璁俱€佸洜瀛愩€並1鈥揔5 鐨勫缃€佸垎鏋愯剼鏈殑涓绘寚鏍囥€?- 绂佹锛氳窇瀹屽啀鎸戜綅瀹?鍓灊姣旇鏁呬簨锛圚ARKing锛夈€傛墿灞曞垎鏋愭爣 exploratory銆?
+## 闃舵 3 路 鍙€夋墿灞曪紙浠呭綋 P3 鎴愮珛锛?
+- 瑙嗚妯″瀷锛圧esNet-18 / DeiT-Base锛夐獙璇佽法妯℃€侊紱**涓嶅缓璁?*锛圱MLR 涓嶇湅骞垮害锛岀湅 correctness锛夈€?- 涓夋柟娉曟祦姘寸嚎锛堝壀鏋?閲忓寲+浣庣З锛夛細鑻?P3 鎴愮珛锛屾帹骞垮埌鍋忓簭鍏崇郴鏄嚜鐒剁殑涓嬩竴姝ワ紝浣嗕細鎾?PQQP 鐨勫闃舵缁撹锛岄渶鍙﹀垽銆?
+## 纭欢涓庣鐩橀绠楋紙瀹炴祴绾︽潫锛岀‖锛?
+| 椤?| 鏁板€?| 褰卞搷 |
+| --- | --- | --- |
+| 鏄惧瓨 | 2 脳 24 GB锛屾棤 NVLink | 7B fp16 鍗曞崱鍙浇锛決uaRot 宄板€兼湭娴嬶紝**鍏堝仛 OOM 鎺㈡祴** |
+| 纾佺洏 | **70 GB 鍙敤** | 瑙佷笅 |
+
+**纾佺洏绾㈢嚎**锛氬畼鏂?`run.sh` 甯?`--save_qmodel_path quarot`锛屼細淇濆瓨**鏁翠釜 state_dict**锛?B fp32 鈮?28 GB / fp16 鈮?14 GB锛夈€?*姣忚窇涓€娆″氨鐖嗙洏銆?*
+澶勭疆锛?1. 涓€寰嬪幓鎺?`--save_qmodel_path`锛?2. HF 鏉冮噸缂撳瓨 2 涓?7B 鈮?30 GB锛岃窇瀹屽嵆 `huggingface-cli delete-cache` 鎴栧彧鐣欎竴涓紱
+3. 缁撴灉鍙惤 JSONL锛圞B 绾э級锛?*涓嶈惤妯″瀷**锛?4. 寮€璺戝墠鍏?`df -h` 寤烘。銆?
+## 鐜鎼缓锛堝皻鏈墽琛岋紝寰呮壒鍑嗭級
+
+绯荤粺 Python 3.12 + `torch==2.2.1+cu121` **鏃?cp312 杞瓙锛屽繀澶辫触**銆傛纭矾寰勶細
+
+```bash
+# 1) 瑁?miniforge锛堜笉鏀圭郴缁?python锛?wget -q https://github.com/conda-forge/miniforge/releases/latest/download/Miniforge3-Linux-x86_64.sh
+bash Miniforge3-Linux-x86_64.sh -b -p ~/miniforge3
+# 2) 寤?py3.10 鐜
+~/miniforge3/bin/conda create -y -n pqqp python=3.10
+# 3) 瑁呬緷璧栵紙cu121 杞瓙瀵?sm_89 鏈夋晥锛?~/miniforge3/envs/pqqp/bin/pip install torch==2.2.1+cu121 --index-url https://download.pytorch.org/whl/cu121
+~/miniforge3/envs/pqqp/bin/pip install -r ~/pqqp-overlap/upstream/PQQP/requirements.txt
+# 4) 楠屾敹
+~/miniforge3/envs/pqqp/bin/python -c "import torch;print(torch.__version__, torch.cuda.device_count())"
+```
+
+棰勮鏂板鍗犵敤锛歮iniforge 鐜 鈮?5鈥? GB锛堝惈 CUDA 搴擄級銆傝瀹屽彲鐢ㄧ鐩橀檷鑷?鈮?60 GB 閲忕骇鈥斺€?*浠嶇劧鍚冪揣锛屾ā鍨嬫潈閲嶅繀椤婚€愪釜涓嬭浇**銆?
+## 閲岀▼纰戜笌鍋滄瑙勫垯
+
+| 閲岀▼纰?| 閫氳繃鏉′欢 | 涓嶉€氳繃鎬庝箞鍔?|
+| --- | --- | --- |
+| M0 鍚堟垚楠岃瘉 | ~~K1 閫氳繃~~ **宸叉墽琛岋細鏈€氳繃** | 宸插缃細闂紡浠?b鈮? 鏈夋晥锛涗綆姣旂壒鏀圭敤閫愮粍绮剧‘璇樊锛?*P3 鍙嶅彿棰勬祴鎾ゅ洖**锛堣 `experiments/synthetic/RESULTS.md`锛?|
+| M1 鍩嬬偣璺戦€?| JSONL 瀹屾暣銆乣rho鈭?0,1]` | 淇唬鐮侊紝涓嶈繘鍏ユ壂鎻?|
+| M2 鍥犳灉璇嗗埆 | magnitude 鐨?`蟻鈮?`銆丼parseGPT 鐨?`蟻<1`锛屼袱閫氶亾鍗犳瘮鍙垎绂?| 瑙﹀彂 K2/K4锛岄檷绾т负鎻忚堪鎬ц鏂?|
+| M3 閫氶亾鍒嗚В | 涓ら€氶亾鍗犳瘮鍦ㄧ湡瀹炴ā鍨嬩笂澶嶇幇锛堝昂搴?1鈥?%銆佸垽鎹?5鈥?0%锛?| 鑻ュ垽鎹€氶亾涔?<5%锛屽垯骞叉壈鍙拷鐣ワ紝鏀瑰啓涓?鍋囪涓轰綍鎴愮珛鐨勮В閲婃€х煭鏂? |
+| M4 鐞嗚-瀹炴祴涓€鑷?| 閫愮粍绮剧‘璇樊锛堥潪闂紡锛変笌瀹炴祴 MMSE 鍋忓樊 < 5% | 瑙﹀彂 K1锛屽洖鍒?S0 |
+
+# 04 路 椋庨櫓鐧昏鍐屼笌鎶曠绛栫暐
+
+## A. 椋庨櫓鐧昏鍐?
+| ID | 椋庨櫓 | 姒傜巼 | 褰卞搷 | 缂撹В | 瑙﹀彂淇″彿 |
+| --- | --- | --- | --- | --- | --- |
+| R1 | **TMLR "浼氳鎵╁睍鐗?绾㈢嚎**锛氱浠惰瑙嗕负 ICLR 2026 璁烘枃鐨勬墿灞曠増 | 涓?| 鑷村懡锛坉esk reject锛?| 鍏ㄩ儴鏂囧瓧/鍥?缁撴灉閲嶅仛锛涘紩瑷€璁?涓?PQQP 鐨勫叧绯?涓撴锛岄€愭潯鍒?宸叉湁缁撹 vs 鏈枃鏂板"锛涗笉鑷О棣栨鍙戠幇椤哄簭閲嶈锛涙妸 PQQP 褰?*琚楠屽璞?*鑰岄潪琚墿灞曞璞?| AE 鍥炰俊鍚?"expanded version / overlap with prior publication" |
+| R2 | **鎾炶溅 Harma 2025**锛氶潪姝ｄ氦鎬ц瘉鏄庡凡瑕嗙洊 | 涓珮 | 鑷村懡锛坣ovelty 涓嶈冻锛?| 鎶婂樊寮傚寲閽夊湪"灏哄害鏀剁缉閫氶亾 + `4^{鈭抌}` 鏍囧害 + 鍗曞簭鍙畻"锛岃€岄潪"椤哄簭浼氬彉" | 妫€绱㈠埌宸叉湁宸ヤ綔缁欏嚭 螖 涓庝綅瀹界殑瀹氶噺鍏崇郴 |
+| R3 | **Harma 瀹氱悊鍐呮牳**锛氬垽鎹壈鍔ㄩ€氶亾宸茶瑕嗙洊锛涘昂搴︽敹缂╅€氶亾寰呭畾 | **閮ㄥ垎鍛戒腑** | 鑷村懡 | 瑙?搂D銆傚凡璇绘鏂?搂3 + Thm 3.10锛?*鍓╀綑鍞竴闃诲椤?= 璇婚檮褰?M**銆傝嫢闄勫綍 M 宸插惈鍧楀唴 max 闅忓壀鏋濅笅闄嶇殑椤?鈫?K5 鍛戒腑锛屽純 P2/P3 | 鍦ㄩ檮褰?M/J 鎵惧埌 `scale` 闅忓壀鏋濆彉鍖栫殑鏄惧紡椤?|
+| R4 | 鍗曡皟鎬у叾瀹炴垚绔嬶紙P3 琚帹缈伙級 | 涓?| 闄嶇骇 | 棰勫厛鎺ュ彈璐熺粨鏋滆矾绾匡細P1+P2 鐨?regime 璇婃柇 + 闂紡浠嶅彲鎴愭枃锛圱MLR 鎺ュ彈 correctness 鍨嬭础鐚級 | 鍏ㄧ煩闃?`A` 鍚屽彿 |
+| R5 | `魏_out 鈮?1` 鏅亶鎴愮珛锛堥€氶亾涓嶅瓨鍦級 | 涓綆 | P2 姝?| 鎹㈠壀鏋濆櫒锛圫parseGPT Hessian 鏄捐憲搴︼級锛涜嫢鎵€鏈夊壀鏋濆櫒閮戒繚 max锛屽垯缁撹鏄?PQQP 鐨勫姞鎬у０绉板湪姝ゆ棌閲忓寲涓嬫剰澶栨垚绔?鈥斺€旇礋缁撴灉 | S0.3 鍚堟垚瀹為獙鍗崇煡 |
+| R6 | 纾佺洏 70 GB 涓嶅 | 涓?| 闃诲 | 涓嶅瓨妯″瀷锛涢€愪釜涓嬭浇鏉冮噸锛涘厛娓呯紦瀛?| `df` < 20 GB |
+| R7 | torch 2.2.1 涓?py3.10 / 4090(sm_89) 鍏煎闂 | 涓綆 | 寤惰繜 | miniforge py3.10 + cu121 杞瓙锛涘凡楠岃瘉杞瓙瀛樺湪 | import 鎶?`no kernel image` |
+| R8 | QuaRot 鍦?4090 涓?OOM 鎴栦笉鍙楁敮鎸?| 涓?| 闃诲涓昏缃?| 鍏?RTN/GPTQ锛堥棴寮忋€佽交閲忥級璺戦€氾紝鍐嶄笂 QuaRot锛汷OM 鍒欓檷 seqlen 鎴栨崲 4bit 鏍″噯鎵?| CUDA OOM |
+| R9 | 浣滆€呭勾搴﹂厤棰濓紙Generalized Harmonic Quota, N鈧?2 / N鈧?9锛?| 浣?| 鎺掓湡 | 鎶曠鍓嶇敤 TMLR 瀹樻柟閰嶉宸ュ叿鏍镐竴閬嶏紱desk reject 涔熻€楅厤棰?| 鎻愪氦椤垫嫆缁?|
+| R10 | 瑕嗙洊搴︾己鍙ｅ鑷存紡妫€鍓嶄綔 | 涓?| 涓?| GS/WoS/Scopus/CNKI 鏈鐩栵紱鑻ユ満鏋勬湁鏉冮檺锛屽鍑洪褰曞仛 `--import` 浜ゅ弶鏍稿 | 瀹＄浜烘寚鍑烘湭寮曞墠浣?|
+
+## B. TMLR 纭鍒欐竻鍗曪紙宸叉牳瀹烇紝鎶曠鍓嶉€愭潯鎵撳嬀锛?
+| 瑙勫垯 | 鍘熸枃/鍑哄 | 鐘舵€?|
+| --- | --- | --- |
+| 鍙岀洸锛屽繀椤诲尶鍚?| Author Guidelines | 寰呮墽琛?|
+| 蹇呴』鐢?TMLR LaTeX 妯℃澘 | `github.com/JmlrOrg/tmlr-style-file` | 寰呮墽琛?|
+| 蹇呴』鏄師鍒涳紝**涓嶆帴鍙椾細璁鏂囨墿灞曠増** | Editorial Policies, "Dual Submissions and Originality" | **R1 鏍稿績** |
+| 涓嶅緱澶嶇敤宸插綍鐢ㄨ鏂囩殑鏂囧瓧/鍥?缁撴灉 | 鍚屼笂 | **R1 鏍稿績** |
+| 涓嶅緱閿欒瀹ｇО瀵瑰凡鏈夊伐浣滅殑鏂伴鎬?| "Evaluation criteria" | **R2 鏍稿績** |
+| 鎶曠鏃堕渶鎺ㄨ崘 Action Editor | Author Guidelines | 寰呮墽琛?|
+| AE 涓€鍛ㄥ唴鎸囨淳锛屽彲 desk reject锛堣秴鑼冨洿/璐ㄩ噺/鏍煎紡锛?| Editorial Policies, "Review process" | 宸茬煡 |
+| 鎷掔鍚庡彲淇敼閲嶆姇锛岄』涓?*鏂版姇绋?*骞堕摼鎺ユ棫鎶曠+璇存槑鏀瑰姩 | 鍚屼笂 | 宸茬煡 |
+| 浣滆€呴厤棰?N鈧?2, N鈧?9锛坉esk reject 涔熻锛?| Authorship quotas | 寰呮牳 |
+| 鏃?APC锛孋C BY 4.0 | Copyright and Licensing | 鏃犳垚鏈?|
+
+> **鏈瘉瀹炵殑璇存硶**锛氥€孴MLR 2025 骞村簳鑷?2026 骞村垵鏆傚仠鎶曠銆?026-01-06 鎭㈠銆嶃€傚畼鏂逛笁涓〉闈㈠潎鏃犳澹版槑锛屾爣 **UNRESOLVED**锛屼笉鍏ユ帓鏈熶緷鎹€?
+## C. 鎶曠绛栫暐
+
+### C.1 棣栭€夛細TMLR锛堣嫢 搂B 鍏ㄩ儴鍙弧瓒筹級
+
+鐞嗙敱锛氳瘎浼版爣鍑嗘槸"claims 鏄惁琚噯纭€佹湁璇存湇鍔涚殑璇佹嵁鏀寔"涓?鏄惁鏈夎鑰呭叧蹇?锛屾槑璇?鍗充娇璐＄尞鎴栭噸瑕佹€ф湁闄愪篃搴旀帴鏀?銆傝繖姝ｅソ鍖归厤"绾犳涓€涓凡鍙戣〃瀹氱悊鐨勯€傜敤鍩?杩欑被 correctness 鍨嬪伐浣溿€?
+**鎽樿绗竴娈靛繀椤诲畬鎴愪笁浠朵簨**锛堢収 `02` 搂5 鐨勫彞瀛愭敼锛夛細
+1. 鎵胯 PQQP 宸插缓绔嬮『搴忛棶棰橈紙寮曠敤锛夛紱
+2. 鎸囧嚭鍏惰瘉鏄庡彧鍦?disjoint regime銆佸疄楠屽湪 interfering regime锛堣繖鏄?*浜嬪疄闄堣堪**锛屼笉鏄船浣庯級锛?3. 澹版槑鏈枃浜у嚭锛氬共鎵伴」鐨勪竴闃堕棴寮?+ 鍗曞簭鍙畻鐨?`魏_out` + 鍙嶅彿棰勬祴銆?
+### C.2 澶囬€夛紙鎸夐『搴忥級
+
+| 椤轰綅 | venue | 鐞嗙敱 | 椋庨櫓 |
+| --- | --- | --- | --- |
+| 2 | ICML 2027 / NeurIPS 2027 | 鐞嗚+鍙楁帶瀹為獙鍚堝彛锛涘彲澶嶇敤 TMLR 绋挎敼鏍煎紡 | 鎴鍛ㄦ湡闀匡紱涓?ICLR 2026 鏃堕棿鎺ヨ繎锛屾墿灞曠増浜夎鏇村ぇ |
+| 3 | Pattern Recognition (Elsevier) | 浣犲師鏈殑澶囬€?| 鏈熷垔鍙ｅ緞閲?搴旂敤瀹屾暣鎬?锛屾湰鏂囩函鐞嗚璇婃柇鍙兘琚姹傝ˉ骞垮害锛涘绋垮懆鏈?3鈥? 鏈?|
+| 4 | workshop锛圛CML/NeurIPS workshop on efficient ML锛?| 蹇€熸嬁鍙嶉銆佷笉鍗犱富娓犻亾 | 闈?archival锛屼笉鑳藉綋姣曚笟鎴愭灉 |
+
+> **涓嶅缓璁?*锛氬厛鎶?TMLR 琚?desk reject 鍐嶈浆 PR銆俤esk reject 鍙嶉閫氬父鏋佺畝锛?out of scope / unlikely to meet criteria"锛夛紝鎷夸笉鍒版湁鐢ㄤ俊鎭紝杩樼櫧鑰楅厤棰濄€?
+### C.3 鏃堕棿绾匡紙鐩稿锛屼笉鍐欐鏃ユ湡锛?
+```
+W0        S0 鍚堟垚楠岃瘉锛? GPU锛夆啋 M0 閫氳繃鎵嶇户缁?W0鈥揥1     鏍?Harma 瀹氱悊锛圧3锛夆啋 涓嶉€氳繃灏辨崲鍛介锛屾鎹熺偣
+W1        miniforge + 渚濊禆 + 1 娆¤鏃惰窇
+W1鈥揥2     鍩嬬偣 + 鏈€灏忓彲璇佷吉闆嗭紙鈮?4 娆★級
+W2鈥揥3     鎵╁睍闆?+ 鍒嗘瀽锛堥娉ㄥ唽鍙ｅ緞锛?W3鈥揥4     鍐欎綔锛圱MLR 妯℃澘锛? 鍐呴儴钃濆啗瀹?W4        鎻愪氦
+```
+
+**姝㈡崯鐐?*锛歐0 缁撴潫鏃惰嫢 M0 鏈€氳繃鎴?R3 鍛戒腑锛?*绔嬪嵆鍋?*锛屼笉瑕佸湪閿欏懡棰樹笂鍫嗗疄楠屸€斺€旇繖姝ｆ槸鍘熸柟妗堟渶鍙兘韪╃殑鍧戙€?
+## D. R3 鏍搁獙缁撴灉锛坴1锛?026-11-26锛?
+宸查€氳 Harma et al. 2025 姝ｆ枃 搂2鈥撀?锛圖ef. 3.1 / 3.2銆乀hm 3.10 鍙婂叾"additional error"鍒嗚В锛夈€?
+**鍏堕噺鍖栨ā鍨嬩笌鏈枃鍚屾棌**锛欴ef. 3.1 瀹氫箟 `scale = max(|x鈧亅,鈥?|x鈧檤)`锛堝潡鍐呮渶澶х粷瀵瑰€硷級锛宍s = scale/(2^{m鈭?}鈭?)`鈥斺€斾笌 `02` 搂1.1 鐨勫绉板垎缁勯噺鍖栧畬鍏ㄤ竴鑷淬€傚洜姝?蟻 = M'/M 杩欎釜閲忓湪鍏舵鏋跺唴鏈夊畾涔夊煙锛屼笉瀛樺湪"瀵硅薄涓嶅"鐨勮京鎶ょ┖闂淬€?
+**Thm 3.10 瑕嗙洊浜嗕粈涔?*锛氫换鎰忛『搴忛兘浜х敓棰濆璇樊
+
+```
+|蔚_c| 鈮?|蔚_{I,s}| + |蔚_q| + [ ||鉄╭(x), 蔚虄_c(w)鉄﹟|  +  ||鉄ㄎ礯q(x), 蔚_s(w)鉄﹟| ]
+                               鈹斺攢鈹€ 蔚_t 鈹€鈹€鈹?           鈹斺攢鈹€ 蔚_i 鈹€鈹€鈹?```
+
+鍏舵満鍒惰В閲婁负锛氶噺鍖栧厛鍋氫娇鍧楀唴鍏冪礌鐩哥瓑 鈫?绋€鐤忓寲鍓帀涓嶅悓鍏冪礌 鈫?"previously significant elements may be inadvertently pruned"锛涘弽涔嬭嫢绋€鐤忓厛鍋氾紝`蔚虄_c` "exclusively comprises the quantization errors of the pruned elements"锛屾晠棰濆璇樊鏇村皬銆?
+鈫?杩欏氨鏄?`02` 涓殑 **螖_crit锛堝垽鎹壈鍔ㄩ€氶亾锛?*锛?*宸茶瑕嗙洊**銆傛湰鏂囦笉寰楀啀澹扮О璇ラ€氶亾涓烘柊棰栥€?
+**灏氭湭瑕嗙洊锛堝緟瀹氾級**锛?*螖_scale锛堝潡鍐?max 鏀剁缉 鈫?灏哄害鍙樺皬 鈫?淇濈暀鍏冪礌閲忓寲鏇寸粏锛?*銆俆hm 3.10 鐨?蔚_t 浠?correction 鍚戦噺琛ㄨ揪锛屾湭鍑虹幇"鍧楀唴 max 闅忓壀鏋濅笅闄?鈫?s 鍙樺皬 鈫?閲忓寲璇樊鎸?蟻虏 涓嬮檷"鐨勯」锛涗笖鍏?P鈫扱 鎯呭舰鐨勬帾杈炴妸璇樊闄愬畾鍦?琚壀鍏冪礌鐨勯噺鍖栬宸?涓婏紝鏈鐞?*淇濈暀鍏冪礌鐨勫昂搴︾孩鍒?*銆?
+**鍒ゅ畾**
+1. 鍒ゆ嵁閫氶亾锛氣渽 宸茶鐩?鈫?鍓旈櫎銆?2. 灏哄害閫氶亾锛氣殸锔?姝ｆ枃鏈 鈫?**浣嗗繀椤昏闄勫綍 M锛圓nalysis of the Additional Error锛? 闄勫綍 J锛圥roofs锛夋墠鑳藉畾璁?*銆傝繖鏄綋鍓嶅敮涓€鐨勯樆濉為」銆?3. 宸紓鍖栧啓娉曞畾绋夸负锛氥€屽湪 Thm 3.10 鐨?蔚_t 涔嬪锛屽瓨鍦ㄤ竴涓敱鍧楀唴 max 瀛樻椿鐜?蟻 鏀厤銆佹寜 4^{鈭抌} 缂╂斁鐨勪箻鎬ч」銆嶁€斺€?*鑰屼笉鏄?*銆屾垜浠彂鐜伴『搴忎細鍋忕Щ銆嶃€?
+**涓嬩竴姝ワ紙1鈥? 灏忔椂锛岄浂 GPU锛?*锛殈~璇婚檮褰?J + M~~ **宸插畬鎴愶紝瑙?搂D.2銆?*
+
+### D.1 v1 缁撹锛堝凡琚?D.2 鍙栦唬锛屼繚鐣欎綔瀹¤鐥曡抗锛?
+姝ｆ枃 搂3 + Thm 3.10 瑕嗙洊鍒ゆ嵁鎵板姩閫氶亾锛涘昂搴﹂€氶亾"姝ｆ枃鏈"銆?
+### D.2 v2 瀹氳锛堣闄勫綍 M + 姝ｆ枃 搂3.1 鍚庯紝2026-11-26锛?
+**灏哄害閫氶亾涓嶆槸绌虹櫧鈥斺€斿畠琚?Harma 鏄惧紡鐢ㄤ綔瀹氱悊鍓嶆彁銆?* 姝ｆ枃 搂3.1 瀹氱悊璇佹槑鐨?main idea锛堥€愬瓧锛夛細
+
+> "The main idea behind the proof is that as the sparsity transformation **does not prune the largest element in the block**, the `scale` quantization parameter **remains unchanged**."
+
+闄勫綍 M 鐨?correction 鍚戦噺鍚屽悜鍗拌瘉锛歚蔚虄_{q鈭榮}(w)_i = 鈭捨礯q(w)_i`锛堝綋 `s(w)_i=0`锛夛紝鍏朵綑涓?0鈥斺€斾繚鐣欏厓绱犵殑 scale 琚涓轰笉鍙樸€?
+**鍥犳锛?*
+1. 鉂?**鍒犲幓**浠讳綍"鎴戜滑鍙戠幇鍓灊鏀瑰彉閲忓寲灏哄害"鐨勮〃杩般€傚啓浜嗗氨鏄粰瀹＄浜洪€掑垁銆?2. 鉁?**鏀逛负**"涓や釜鏃㈡湁瀹氱悊鐨勫叡鍚屽墠鎻?= 鍧楀唴鏈€澶у厓瀛樻椿"锛欻arma 鏄惧紡锛坢agnitude 鍓灊蹇呬笉鍓渶澶у厓锛夛紝PQQP 闅愬惈锛堝０绉板共鎵伴」 `independent of quantization strength`锛岃€屽昂搴﹂」鍚?`4^{鈭抌}`锛夈€?3. 鉁?**鐪熸鐨?delta**锛氭樉钁楀害鍓灊锛圫parseGPT Hessian / Wanda `|w|路鈥杧鈥朻锛?*浼氬壀鎺夋渶澶у厓**锛屽墠鎻愬け鏁?鈫?瀹氱悊涓嶉€傜敤銆傝繖鏄?*鍓嶆彁閫傜敤鑼冨洿**鐨勮础鐚紝涓嶆槸鏈哄埗鍙戠幇銆?
+**K5 鍒ゅ畾锛氬懡涓紝浣嗗凡閫氳繃 reframe 娑堝寲銆?* P2 浠?鍙戠幇鏂版満鍒?鏀逛负"鎸囧嚭鏃㈡湁瀹氱悊鍓嶆彁鍦ㄧ幇浠ｅ壀鏋濆櫒涓嬪け鏁?锛屽懡棰樹粛鐒舵垚绔嬶紝涓旀瘮鍘熺増鏇寸‖锛堟槸鍙垽瀹氱殑閫昏緫闂锛屼笉鏄満鍒剁寽鎯筹級銆?
+**娈嬬暀椋庨櫓**锛氳嫢瀹＄浜鸿涓?鍓嶆彁澶辨晥"灞炰簬鏄剧劧鎺ㄨ锛坢agnitude-only 鏄凡鐭ョ獎鍋囪锛夛紝璐＄尞浼氳鍒よ杽銆傜紦瑙ｏ細蹇呴』缁欏嚭 `魏_out` 鐨?*瀹炴祴鍒嗗竷**涓?*鍙嶅彿棰勬祴**锛屾妸"鏄剧劧"鍙樻垚"鍙噺鍖?銆?
+# S0 鍚堟垚棰勯獙璇?路 缁撴灉涓庡垽瀹?
+> 鑴氭湰锛歚scale_channel.py`锛坣umpy锛岄浂 GPU锛壜?杩愯鏃?2026-11-26 路 绉嶅瓙 20261126
+> 寮犻噺锛?12脳2048锛宼(4) 閲嶅熬锛岀粍澶у皬 128锛沺 鈭?{0.3,0.5,0.7,0.9}锛宐 鈭?{2,3,4,5}
+> 涓ょ妯″紡锛歚fixed`锛堜袱搴忓悓鎺╃爜锛岄殧绂诲昂搴﹂€氶亾锛? `natural`锛堝悇搴忛噸绠楁帺鐮侊紝鐪熷疄鎯呭舰锛?
+## 1. 鍒ゅ畾姹囨€?
+| 缂栧彿 | 鍛介 | 闃堝€?| 瀹炴祴 | 鍒ゅ畾 |
+| --- | --- | --- | --- | --- |
+| C1 | 蟻=1 鈬?螖_scale=0锛圚arma 鍓嶆彁锛?| 绮剧‘ 0 | magnitude 鍓灊锛毾?**1.0000**锛屛?**0.000e+00**锛堝叏 p銆佸叏 b锛?| 鉁?**鎴愮珛** |
+| C2 | 螖 鈭?4^{鈭抌} | 姣忓噺 1 bit 脳4 | p=0.5 鐙珛鎺╃爜锛歜5鈫抌4 **脳3.55**锛宐4鈫抌3 **脳2.22**锛宐3鈫抌2 **脳0.51** | 鈿狅笍 **浠呴珮姣旂壒娓愯繎** |
+| K1 | 闂紡 vs 瀹炴祴 | 鍋忓樊 < 20% | 涓綅 **101.9%**锛屾渶澶?8440% | 鉂?**闂紡涓嶆垚绔?* |
+| P3 | 瀛樺湪鍙嶅彿鍖?| 绗﹀彿缈昏浆 | 绾昂搴﹂€氶亾 螖 **鎭掍负璐?*锛屽崰閲忓寲璇樊 **1.0鈥?.5%** | 鉂?**涓嶆敮鎸?* |
+
+## 2. MODE A 路 闅旂灏哄害閫氶亾锛坒ixed mask锛?
+| 鍓灊鍣?| p | 蟻 | 璇存槑 |
+| --- | --- | --- | --- |
+| magnitude | 0.3鈥?.9 | **1.0000** | 鏈€澶у厓蹇呯暀 鈫?灏哄害涓嶅彉 鈫?螖 绮剧‘涓?0锛屾満姊板鐜?Harma 鍓嶆彁 |
+| independent锛堥殢鏈烘帺鐮侊級 | 0.3 | 0.9332 | |
+| independent | 0.5 | 0.8732 | |
+| independent | 0.7 | 0.7692 | |
+| independent | 0.9 | 0.5902 | |
+
+闂紡 `pred/meas` 闅忎綅瀹芥敹鏁涳細
+
+| b | 2 | 3 | 4 | 5 |
+| --- | --- | --- | --- | --- |
+| 鍋忓樊鍊嶆暟 | 30鈥?5脳 | 2.5鈥?.2脳 | 1.2鈥?.5脳 | **1.03鈥?.10脳** |
+
+> 瑙ｉ噴锛歚E[蔚虏]=s虏/12` 鏄?*楂樺垎杈ㄧ巼杩戜技**锛?鈥? bit 鏃惰垗鍏ヨ宸笌 s 鍚岄樁銆佷笖瀛樺湪鎴柇锛坈lipping锛夛紝杩戜技澶辨晥銆?*浣庢瘮鐗规伆鎭版槸鏈€鍏冲績鐨勫尯闂淬€?*
+
+## 3. MODE B 路 鐪熷疄鎯呭舰锛坣atural mask锛?
+| 鍓灊鍣?| p | b | 蟻 | 螖 | \|螖\|/err_QP |
+| --- | --- | --- | --- | --- | --- |
+| independent | 0.9 | 4 | 0.590 | 鈭?.9e鈭? | 1.0% |
+| independent | 0.5 | 4 | 0.873 | 鈭?.5e鈭? | 3.0% |
+| **magnitude** | 0.7 | 4 | **1.000** | **鈭?.38e鈭?** | **26.7%** |
+| magnitude | 0.5 | 4 | 1.000 | 鈭?.1e鈭? | 6.6% |
+| magnitude | 0.3 | 4 | 1.000 | 0 | 0% |
+
+**杩欐槸鏈€鍏抽敭鐨勪竴琛?*锛歮agnitude 鍓灊 蟻 绮剧‘涓?1锛堝昂搴﹂€氶亾瀹屽叏鍏抽棴锛夛紝鍗翠粛浜х敓 26.7% 鐨?螖鈥斺€旀潵婧愬彧鑳芥槸**閲忓寲閫犳垚骞跺垪 鈫?鎺╃爜缈昏浆**锛圚arma 鐨?蔚_t 閫氶亾锛夈€?
+鈫?**鍒ゆ嵁閫氶亾杩滃ぇ浜庡昂搴﹂€氶亾銆?*
+
+## 4. 缁勫ぇ灏忓 蟻 鐨勫帇鍒讹紙max 缁熻閲忥級
+
+p=0.5銆侀殢鏈烘帺鐮併€?00 娆¤瘯楠岋細
+
+| 缁勫ぇ灏?| E[蟻] | 1鈭捪伮?|
+| --- | --- | --- |
+| 32 | 0.8846 | 0.217 |
+| **128锛圦uaRot 榛樿锛?* | **0.9338** | **0.128** |
+| 512 | 0.9430 | 0.111 |
+
+> 缁勮秺澶э紝max 瓒?闅炬帀"鈥斺€?*灏哄害閫氶亾琚?max 缁熻閲忕粨鏋勬€у帇鍒?*锛岃繖鏄畠鍙湁鐧惧垎涔嬪嚑鐨勬牴鍥犮€?
+## 5. 瀵瑰懡棰樼殑褰卞搷锛坴3锛?
+| 鍘熷懡棰?| 澶勭疆 |
+| --- | --- |
+| P1锛堝畾鐞嗕笌瀹為獙 regime 閿欓厤锛?| **淇濈暀**锛屼笖鏈疄楠屼负瀹冩彁渚涗簡鏈哄埗渚ц瘉鎹?|
+| P2锛埼?涔樻€т簬 4^{鈭抌}銆侀棴寮忓彲绠楋級 | **闄嶇骇**锛氶棴寮忎粎鍦?b鈮? 鏈夋晥锛涗綆姣旂壒椤荤敤閫愮粍绮剧‘璇樊锛堜粛鍙畻锛屼絾涓嶆槸闂紡锛?|
+| P3锛?魏_out, b) 棰勬祴鍙嶅彿锛?| **鎾ゅ洖**锛氱函灏哄害閫氶亾鎭掍负璐熶笖 鈮?.5%锛屼笉瓒充互缈昏浆绗﹀彿 |
+| 鏂?P2'锛堝垎瑙ｄ笌涓婄晫锛?| **鏂板**锛氬昂搴﹂€氶亾 鈮?(1鈭捪伮?路4^{鈭抌} 閲忕骇锛堝疄娴?1鈥?.5%锛夛紱鍒ゆ嵁閫氶亾鍙揪 27%锛?*椤哄簭浼樺娍鐨勭鍙风敱鍒ゆ嵁閫氶亾鍐冲畾** |
+
+## 6. 灞€闄愶紙涓嶅緱澶栨帹锛?
+1. 鍗曚竴鍚堟垚寮犻噺銆佸崟涓€鍒嗗竷鏃忥紙t4锛夛紝鏈鐩栫湡瀹?LLM 鏉冮噸鐨勫眰闂村紓璐ㄦ€с€?2. 鏃?Hessian 鏍″噯銆佹棤閫愬眰婵€娲荤粺璁♀€斺€?*鐪熷疄 SparseGPT 鐨?蟻 蹇呴』瀹炴祴**锛坄03` 鐨?M1/M2锛夈€?3. `fixed` 妯″紡鏄弽浜嬪疄鏋勯€狅紝鐪熷疄娴佹按绾夸笉瀛樺湪"鍚屾帺鐮?涓ょ椤哄簭锛涘畠鍙敤浜庢満鍒堕殧绂汇€?4. 200 娆¤瘯楠岀殑 蟻 鏈熸湜鏈夋娊鏍疯宸紙鏈粰 CI锛夆€斺€旀寮忓疄楠岄渶 bootstrap 鍖洪棿銆?
+"""
+S0 棰勯獙璇?v2锛堝悎鎴愬紶閲忥紝闆?GPU锛夛細鎶?灏哄害鏀剁缉"涓?鎺╃爜鏀瑰彉"涓や釜閫氶亾鍒嗗紑娴嬨€?
+v1 鏁欒锛歷1 鐢?|W|*exp(noise) 褰撴樉钁楀害锛屼笌骞呭€煎己鐩稿叧 鈫?max 鍏冨瓨娲?鈫?灏哄害閫氶亾娌℃墦寮€锛?瀹炴祴 Delta 琚?閲忓寲骞跺垪鈫掓帺鐮佹敼鍙?涓诲锛岄棴寮忓亸宸?97.6%銆倂2 淇涓轰袱绉嶆ā寮忥細
+
+  fixed   涓ょ椤哄簭浣跨敤鍚屼竴鎺╃爜  鈫?闅旂鍑虹函灏哄害閫氶亾锛堝彲楠岃瘉闂紡锛?  natural 鍚勯『搴忛噸绠楁帺鐮?       鈫?鐪熷疄鎯呭舰锛屽惈鎺╃爜鏀瑰彉閫氶亾
+
+瀵瑰簲 docs/02 搂2 鐨?C1/C2 涓?docs/03 鐨?M0銆?鐢ㄦ硶锛歱ython scale_channel.py
+"""
+import numpy as np
+
+LEVELS = lambda b: 2 ** (b - 1) - 1
+
+
+def qdq(x, scale, b):
+    lv = LEVELS(b)
+    return np.clip(np.round(x / scale), -lv - 1, lv) * scale
+
+
+def gscale(x, b):
+    m = np.abs(x).max(axis=-1, keepdims=True)
+    m = np.where(m == 0, 1e-12, m)
+    return m / LEVELS(b), m
+
+
+def topk(score, p, rng=None, random_k=False):
+    g = score.shape[-1]
+    k = max(1, int(round((1 - p) * g)))
+    if random_k:
+        idx = np.argsort(rng.random(score.shape), axis=-1)[:, :k]
+    else:
+        idx = np.argsort(-score, axis=-1)[:, :k]
+    m = np.zeros_like(score, dtype=bool)
+    np.put_along_axis(m, idx, True, axis=-1)
+    return m
+
+
+def run(W, S, p, b, fixed, rng=None):
+    mask = topk(np.abs(W), p) if S is None else topk(S, p)
+
+    Wp = W * mask
+    sA, MA = gscale(Wp, b)
+    err_PQ = float(np.mean((qdq(Wp, sA, b) - W) ** 2))
+
+    sB, MB = gscale(W, b)
+    WQ = qdq(W, sB, b)
+    if fixed:
+        maskB = mask
+    else:
+        maskB = topk(np.abs(WQ), p) if S is None else topk(S, p)
+    err_QP = float(np.mean((WQ * maskB - W) ** 2))
+
+    rho = float(np.mean(MA / MB))
+    kept = mask.astype(float)
+    pred = float(np.mean(kept * (sA ** 2 - sB ** 2) / 12.0))  # 鍧囧寑鑸嶅叆杩戜技
+    return err_PQ, err_QP, rho, pred
+
+
+def main():
+    rng = np.random.default_rng(20261126)
+    shape, g = (512, 2048), 128
+
+    print("=" * 78)
+    print("MODE A 路 fixed mask 鈥斺€?闅旂灏哄害閫氶亾锛堝敮涓€鍙獙闂紡鐨勬ā寮忥級")
+    print("=" * 78)
+    W = rng.standard_t(4, size=shape)
+    S_ind = rng.random(shape)  # 涓庡箙鍊煎畬鍏ㄧ嫭绔嬬殑"鏄捐憲搴?=闅忔満鎺╃爜锛屾渶鍧忔儏褰?    print(f"{'pruner':10s} {'p':>4s} {'b':>2s} {'rho':>7s} {'Delta':>12s} {'pred':>12s} {'pred/meas':>9s}")
+    k1 = []
+    scal = {}
+    for name, Sc in (("independent", S_ind), ("magnitude", None)):
+        for p in (0.3, 0.5, 0.7, 0.9):
+            for b in (2, 3, 4, 5):
+                ePQ, eQP, rho, pred = run(W, Sc, p, b, fixed=True)
+                d = ePQ - eQP
+                r = pred / d if d != 0 else float("nan")
+                if abs(d) > 1e-12:
+                    k1.append(abs(pred - d) / abs(d))
+                scal.setdefault((name, p), {})[b] = abs(d)
+                print(f"{name:10s} {p:4.1f} {b:2d} {rho:7.4f} {d:12.3e} {pred:12.3e} {r:9.2f}")
+
+    print(f"\n[K1路fixed] 闂紡 vs 瀹炴祴 鐩稿鍋忓樊 涓綅鏁?{np.median(k1):.1%} 鏈€澶?{np.max(k1):.1%}锛堥槇鍊?20%锛?)
+    print("[C2] |Delta| 姣忓噺 1 bit 搴旂害 脳4锛?)
+    for (name, p), d in scal.items():
+        if p in (0.5,) and all(d[b] > 0 for b in (2, 3, 4, 5)):
+            print(f"  {name:11s} p={p}: b5={d[5]:.2e} b4={d[4]:.2e} b3={d[3]:.2e} b2={d[2]:.2e} "
+                  f"| 脳{d[3]/d[4]:.2f} 脳{d[4]/d[5]:.2f}")
+
+    print("\n" + "=" * 78)
+    print("MODE B 路 natural mask 鈥斺€?鐪熷疄鎯呭舰锛堝惈鎺╃爜鏀瑰彉閫氶亾锛?)
+    print("=" * 78)
+    print(f"{'pruner':12s} {'p':>4s} {'b':>2s} {'rho':>7s} {'Delta':>12s} {'|Delta|/errQP':>13s}")
+    for name, Sc in (("independent", S_ind), ("magnitude", None)):
+        for p in (0.3, 0.5, 0.7, 0.9):
+            for b in (2, 4):
+                ePQ, eQP, rho, _ = run(W, Sc, p, b, fixed=False)
+                print(f"{name:12s} {p:4.1f} {b:2d} {rho:7.4f} {ePQ-eQP:12.3e} "
+                      f"{abs(ePQ-eQP)/max(eQP,1e-12):13.3%}")
+
+    print("\n[rho 涓婄晫鐩磋] 闅忔満鎺╃爜涓?max 瀛樻椿 = 淇濈暀闆嗘渶澶у€?鍏ㄩ泦鏈€澶у€硷紱"
+          "缁勮秺澶с€乸 瓒婂皬锛宺ho 瓒婃帴杩?1 鈫?灏哄害閫氶亾琚?max 缁熻閲忓ぉ鐒跺帇鍒躲€?)
+    for gsz in (32, 128, 512):
+        rr = []
+        for _ in range(200):
+            x = np.abs(rng.standard_normal(gsz))
+            keep = rng.random(gsz) > 0.5
+            rr.append(x[keep].max() / x.max())
+        print(f"  groupsize={gsz:4d} p=0.5: E[rho]={np.mean(rr):.4f}  (1-rho^2)={1-np.mean(rr)**2:.4f}")
+
+
+if __name__ == "__main__":
+    main()
+
+# M1 路 鐪熷疄鏉冮噸娴嬮噺锛堣繘琛屼腑锛岃涓绘満涓嬬嚎涓柇锛?
+> 杩愯鐜锛歚ubuntu@223.107.73.4:1606` 路 2026-11-26 00:50鈥?0:55 (CST)
+> 涓柇鍘熷洜锛氱洰鏍囦富鏈哄洓涓鍙ｏ紙22/1606/80/443锛? ICMP 鍏ㄩ儴涓嶅彲杈撅紝traceroute 鏈埌鐩爣銆?*涓庝唬鐮?鏂规鏃犲叧銆?*
+
+## M1a 路 magnitude 鍓灊锛堝凡瀹屾垚锛?
+妯″瀷锛歚TinyLlama/TinyLlama-1.1B-Chat-v1.0`锛?.1B锛孡lama 鏋舵瀯锛岄潪 gated锛?璁剧疆锛?55 涓嚎鎬у眰锛宲=0.5锛実roupsize=128锛屾潈閲嶇骇娴嬮噺锛堟棤闇€鍓嶅悜/鏍″噯锛?鑴氭湰锛歚code/measure_rho.py`
+
+| b | 蟻锛堟潈閲嶅姞鏉冿級 | 1鈭捪伮?| 鍚?蟻<1 鐨勭粍鍗犳瘮 | 螖_total | 螖_scale |
+| --- | --- | --- | --- | --- | --- |
+| 2 | **1.0000** | 0.0000 | **0.0%** | 0.000e+00 | 0.000e+00 |
+| 4 | **1.0000** | 0.0000 | **0.0%** | 0.000e+00 | 0.000e+00 |
+
+**鍒よ**锛氬湪鐪熷疄 LLM 鏉冮噸涓婏紝magnitude 鍓灊**浠庝笉鍓帀鍧楀唴鏈€澶у厓**鈥斺€擧arma 瀹氱悊鐨勫墠鎻愪笉鏄?杩戜技鎴愮珛"锛屾槸**绮剧‘鎴愮珛**銆傚洜姝よ鍓灊鏃忎笅灏哄害閫氶亾**缁撴瀯鎬т负闆?*锛屽悎鎴愬疄楠岀殑 C1 鍦ㄧ幇瀹炰腑澶嶇幇銆?
+**璇佹嵁鍑哄**锛氳繙绔?`experiments/rho_tinyllama_p50.json`锛堜富鏈轰笅绾垮墠宸插啓鍑猴紱鍥犱笉鍙揪**灏氭湭鍥炰紶**锛夈€傜粓绔緭鍑哄凡閫愬瓧璁板綍浜庝細璇濄€?
+## M1b 路 Wanda 寮忓壀鏋濓紙宸插惎鍔紝缁撴灉鏈煡锛?
+鍔ㄦ満锛歮agnitude 蹇呬笉鍓渶澶у厓锛涜€?Wanda锛坄|w|路鈥杧鈥朻锛変笌 SparseGPT锛圚essian 鍔犳潈锛?*鍙兘**鍓帀澶ф潈閲?+ 灏忔縺娲荤殑鍏冪礌銆傝嫢鎴愮珛锛屽昂搴﹂€氶亾鎵撳紑锛孭2' 鐨?涓ら€氶亾鍒嗚В"鎵嶆湁鐜板疄鎰忎箟銆?
+鑴氭湰锛歚code/measure_rho_wanda.py`锛堢湡瀹炴牎鍑嗘縺娲伙紝wikitext-2锛?2脳2048 tokens锛?
+| 椤?| 鐘舵€?|
+| --- | --- |
+| 棣栨鍓嶅彴杩愯 | SSH 鍥犻暱闈欓粯琚垽瓒呮椂锛?*缁撴灉鏈煡** |
+| 鏀逛负 nohup 鍚庡彴 | 鍚姩鍛戒护鍙戝嚭鍚庝富鏈哄け鑱旓紝**鏄惁鍚姩鏈煡** |
+| 缁撹 | **UNRESOLVED**锛屼笉寰楃寽娴?|
+
+## 鎭㈠鍚庣涓€鏉″懡浠?
+```bash
+ssh -p 1606 ubuntu@223.107.73.4
+cd ~/pqqp-overlap
+tail -40 experiments/wanda_run.log 2>/dev/null
+# 鑻ユ湭璺戝畬/鏈惎鍔細
+HF_ENDPOINT=https://hf-mirror.com nohup ~/miniforge3/envs/pqqp/bin/python -u \
+  code/measure_rho_wanda.py --model TinyLlama/TinyLlama-1.1B-Chat-v1.0 \
+  --p 0.5 --bits 2 4 --nsamples 32 \
+  --out experiments/rho_wanda_tinyllama_p50.json > experiments/wanda_run.log 2>&1 & disown
+# 鍥炰紶宸插畬鎴愮殑缁撴灉锛?scp -P 1606 ubuntu@223.107.73.4:~/pqqp-overlap/experiments/rho_tinyllama_p50.json experiments/
+```
+
+## 宸叉牳瀵圭殑鐜浜嬪疄锛堟仮澶嶅悗鏃犻渶閲嶈锛?
+| 椤?| 鍊?|
+| --- | --- |
+| Python | 3.9.23锛坄~/miniforge3/envs/pqqp`锛?|
+| torch | 2.2.1+cu121锛孋UDA True锛?脳RTX 4090 D 23.5 GiB cc8.9 |
+| transformers / accelerate / numpy | 4.56.2 / 0.27.2 / 1.26.4 |
+| GPU 鐭╅樀涔?| 鉁?OK |
+| nvcc | 鉂?鏃?鈫?`fast-hadamard-transform` 瑁呬笉涓?鈫?**QuaRot 鏆備笉鍙敤**锛圧TN/GPTQ 涓嶅彈褰卞搷锛?|
+| 纾佺洏 | 61 GB 鍙敤锛堣瀹岀幆澧冨悗锛?|
+| RAM | 125 GB 鎬?|
+
+璇﹁杩滅 `experiments/env_report.txt`锛堝悓鏍峰洜涓嬬嚎鏈洖浼狅級銆?
+# CHECKPOINT 路 2026-11-26
+
+> 鐢ㄩ€旓細浼氳瘽鍘嬬缉/浜ゆ帴鏃剁殑鐘舵€侀敋鐐广€傛仮澶嶆椂鍏堝鏍告湰鏂囷紝鍐嶅姩涓嬩竴姝ャ€?
+## 鐩爣
+鍦?TMLR 鎶曞嚭涓€绡?*鍙竴鍙ヨ瘽闄堣堪銆佸彲璇佷吉銆佷笌宸插彂琛ㄦ潗鏂欎笉澶嶇敤**鐨勮鏂囷紝鎵╁睍/绾犳"鍘嬬缉椤哄簭浼樺娍"鐞嗚銆?
+## 楠屾敹鏍囧噯锛堝綋鍓嶅凡鐭ワ級
+1. 鍛介涓嶆挒 PQQP锛圛CLR 2026, arXiv:2603.18426锛変笌 Harma锛坅rXiv:2405.20935锛夌殑鏃㈡湁缁撹銆?2. 涓嶄笌 TMLR "浼氳鎵╁睍鐗?绾㈢嚎鍐茬獊锛堜笉澶嶇敤鏂囧瓧/鍥?缁撴灉锛夈€?3. 鑷冲皯鏈夐浂 GPU 鍙緱鐨勭涓€灞傝瘉鎹敮鎾戞牳蹇冨０鏄庛€?4. 瀹為獙鐭╅樀鑳藉湪 2脳4090 / 69 GB 纾佺洏鍐呭畬鎴愩€?
+## 宸查獙璇佷簨瀹烇紙涓€鎵嬶級
+| 浜嬪疄 | 鏉ユ簮 |
+| --- | --- |
+| PQQP 瀛樺湪锛孖CLR 2026锛孒ypothesis 1 = 寮卞厛寮哄悗 | arXiv:2603.18426 / GitHub snudatalab/PQQP |
+| Thm 2 鍓嶆彁 = Disjoint Selectivity锛涗富瀹為獙钀藉湪骞叉壈鍖?| arXiv:2603.18426 搂4 Def.5 / 搂5 |
+| Harma 瀹氱悊鍓嶆彁 = "sparsity does not prune the largest element" 鈫?scale 涓嶅彉 | arXiv:2405.20935 搂3.1 |
+| TMLR 涓嶆帴鍙椾細璁墿灞曠増锛岀澶嶇敤鏂囧瓧/鍥?缁撴灉 | jmlr.org/tmlr/editorial-policies.html |
+| 杩滅锛?脳4090D 24G锛?9G 鍙敤锛宬ey 鐧诲綍鍙敤 | 瀹炴祴 |
+| S0锛歮agnitude 鍓灊 蟻鈮?銆佄?0 绮剧‘锛涢殢鏈烘帺鐮?蟻鈭圼0.59,0.93] | experiments/synthetic/RESULTS.md |
+| S0锛氬昂搴﹂€氶亾 鈮?.5% 閲忓寲璇樊锛涘垽鎹€氶亾鍙揪 26.7% | 鍚屼笂 |
+| S0锛氶棴寮忎粎 b鈮? 鏈夋晥锛坆=2 鍋?30鈥?5脳锛?| 鍚屼笂 |
+
+## 宸叉帓闄わ紙涓嶈鍐嶈蛋锛?- 鉂?"PQQP 渚濊禆涓嶇浉浜ゅ亣璁?鈥斺€斿師鏂囧０绉板共鎵颁笅涔熸垚绔嬨€?- 鉂?"閲嶅彔淇鏄┖鐧?鈥斺€擧arma 宸插舰寮忓寲銆?- 鉂?"鎴戜滑鍙戠幇鍓灊鏀瑰彉閲忓寲灏哄害"鈥斺€擧arma 鏄惧紡鐢ㄤ綔瀹氱悊鍓嶆彁銆?- 鉂?"魏_out 棰勬祴椤哄簭浼樺娍鍙嶅彿"鈥斺€擲0 瀹炴祴灏哄害閫氶亾鎭掍负璐熶笖澶皬锛岀炕涓嶅姩绗﹀彿锛圥3 鎾ゅ洖锛夈€?- 鉂?鍘熷疄楠岃酱鏂瑰悜锛堥潪缁撴瀯鍖栤啋2:4鈫掔粨鏋勫寲 = 浠庝笉鐩镐氦鍒伴噸鍙狅級鈥斺€?*鏂瑰悜鐩稿弽**銆?
+## 澶辫触璁℃暟涓庡帇鍔涚瓑绾?- 宸茬‘璁ゅけ璐ワ細**1 娆?*锛圥2 闂紡鏈揪 K1 20% 闃堝€?鈫?鏀圭敤閫愮粍绮剧‘璇樊锛夆啋 **L0**銆?- 鏈揪澶辫触鍒ゅ畾锛氱幆澧?缃戠粶鐬椂閿欒锛坰cp 鐩綍缂哄け銆丳owerShell 缂栫爜涔辩爜锛夊凡淇锛屼笉璁°€?
+## 閿佸畾鍛抽亾
+鏈攣瀹氾紱褰撳墠鎸夋柟娉曡璺敱 = 鈿?鐧惧害鍛筹紙璋冪爺/妫€绱换鍔★級銆?
+## 涓嬩竴鍔ㄤ綔锛堟寜搴忥級
+1. 绛夌幆澧冭瀹屽苟楠屾敹锛坄setup_env.sh` 鈫?verify 娈?TORCH/CUDA/MATMUL_OK锛夈€?2. M1 鍩嬬偣锛歚prune_utils.py` 瀵煎嚭 `M_j / M'_j`锛宍code/instrument.py` 钀?JSONL銆?3. M2 鏈€灏忓洜鏋滈泦锛歀lama-2-7B 脳 {magnitude, SparseGPT, 2:4, SLEB} 脳 b鈭坽2,4} 脳 p=0.5 脳 2 搴忋€?4. 鐢ㄧ湡瀹?`蟻` 鍐冲畾 P2'锛堥€氶亾鍒嗚В锛夋槸鍚︽垚绔嬶紱鑻ュ垽鎹€氶亾涔?<5%锛岄€€涓鸿В閲婃€х煭鏂囥€?
+## 鍋滄瑙勫垯
+M2 鑻ユ樉绀轰袱閫氶亾鍧?<5%锛?*鍋?*锛屼笉瑕佺户缁墿灞曞疄楠屸€斺€旀敼鍐欎负"鍋囪涓轰綍鎴愮珛"鐨勮В閲婃€ц鏂囷紝鎴栨崲鍛介銆?
+# PQQP-Overlap 路 鍘嬬缉椤哄簭浼樺娍鐨勫共鎵颁慨姝ｏ紙TMLR 绔嬮」锛?
+> 绔嬮」鏃?2026-11-26 路 鐘舵€侊細**S0 鍓嶄欢鏍搁獙瀹屾垚 / 瀹為獙鏈惎鍔?/ 鍛介宸查噸鏋勶紙寰呬汉宸ュ喅绛栵級**
+
+| 椤?| 鍊?|
+| --- | --- |
+| 杩滅姝ｆ湰 | `ubuntu@223.107.73.4:1606` 鈫?`/home/ubuntu/pqqp-overlap` |
+| 鏈湴鍓湰 | `D:\Harness\pqqp-overlap` |
+| 涓婃父浠ｇ爜 | `upstream/PQQP`锛坄git clone --depth 1`锛?36 KB锛? commit锛?|
+| 纭欢 | 2 脳 RTX 4090 D锛堝悇 24564 MiB锛屾棤 NVLink锛夛紱`/` 489G 鎬伙紝**浠?70G 鍙敤** |
+| 鐜 | Python 3.12.3锛?*鏃?torch / 鏃?pip3 / 鏃?conda**锛堟湭瑁咃級 |
+
+## 涓€鍙ヨ瘽缁撹
+
+浣犲師瀹氱殑鍒囧叆鍛介鈥斺€?鎵板姩閲嶅彔鏃堕『搴忎紭鍔胯涓€涓彲璁＄畻鐨勯噸鍙犲害閲忕郴缁熶慨姝?鈥斺€?*涓嶈兘鎸夊師鏍风珛椤?*銆傜粡鍘熸枃涓庡厛琛屽伐浣滄牳楠岋細
+
+1. **PQQP 骞舵病鏈?涓嶇浉浜ゅ亣璁?杩欎釜杈圭晫**銆傚畠绗?4 鑺傛湯灏炬槑纭０绉?Hypothesis 鍦ㄤ笉鐩镐氦**涓庡共鎵?*涓ょ鎯呭舰涓嬮兘鎴愮珛"锛屽苟绉拌繖鏄?"general validity"銆?2. **"椤哄簭褰卞搷閲嶈鎬ф帓搴?杩欎竴鏈哄埗宸茶 Harma et al. 2025 褰㈠紡鍖?*锛?first mathematical proof that sparsity and quantization are non-orthogonal"锛夛紝PQQP 鍙槸鎺ㄥ箍浜嗗畠銆?3. **TMLR 鏄庢枃涓嶆帴鍙椾細璁鏂囨墿灞曠増**锛屼笖涓嶅緱澶嶇敤宸插綍鐢ㄨ鏂囩殑鏂囧瓧/鍥?缁撴灉锛涘悓鏃舵妸"incorrectly claim novelty over existing published work"鍒椾负鎷掔鐞嗙敱銆傚師鏂规鏄妸"琛ュ厖 PQQP 鐨勫疄楠?褰撹础鐚紝姝ｆ挒杩欐潯銆?
+浣?*璺嚎娌℃湁姝?*銆傛牳楠屽彂鐜颁簡涓€涓師鏂囪嚜宸辨病鍫典笂鐨勭己鍙ｏ紙璇﹁ `docs/02-鍛介閲嶆瀯.md`锛夛細
+
+> PQQP 鐨勫崟璋冩€у畾鐞嗭紙Theorem 2锛?*瑕佹眰 Disjoint Selectivity**锛涜€屽畠鑷繁鐨勪富瀹為獙锛圫parseGPT/Wanda 鏉冮噸绾у壀鏋?+ group 閲忓寲锛宍t_P < t_Q`锛夋伆鎭拌惤鍦?*骞叉壈鍖?*銆傚共鎵板尯鐨勫崟璋冩€у彧鏈変竴娈?*鏂囧瓧澹扮О**锛?螖 鍙緷璧栧壀鏋濄€佸姞鎬с€佷笌閲忓寲寮哄害鏃犲叧"锛夛紝**娌℃湁瀹氱悊銆佹病鏈夎瘉鏄?*锛涜繛瀹冮檮褰?D.6 鍒嗘瀽鍙嶄緥鏃讹紝鍓嶆彁渚濈劧鍐欑潃 "Under disjoint selectivity..."銆?
+杩欏氨鏄彲璇佷吉銆佸彲涓€鍙ヨ瘽闄堣堪銆佷笖涓嶄笌宸插彂琛ㄦ潗鏂欓噸鍙犵殑鏂板懡棰樼殑钀借剼鐐广€?
+## 鐩綍
+
+```
+docs/00-鍓嶄欢鏍搁獙.md      鈫?13 鏉″墠浠堕€愭潯鍒ゅ畾锛堝惈鍘熸枃寮曟枃涓庨摼鎺ワ級
+docs/01-鏂囩尞缁艰堪.md      鈫?涓夊眰鑴夌粶 + 鏂规硶璋辩郴 + 鏈В闂鍦板浘 + 鎾炶溅鍒嗘瀽
+docs/02-鍛介閲嶆瀯.md      鈫?P1/P2/P3 + 鍙瘉浼垽鎹?+ kill criteria
+docs/03-瀹為獙鏂规.md      鈫?淇鍚庣殑瀹為獙鐭╅樀锛堝師鏂规鐨勯噸鍙犺酱鏂瑰悜鏄弽鐨勶級
+docs/04-椋庨櫓涓庢姇绋跨瓥鐣?md 鈫?TMLR 纭鍒欍€佺畻鍔?纾佺洏棰勭畻銆佸閫?venue
+literature/              鈫?妫€绱㈠師濮嬩骇鐗╋紙sources.json / coverage_findings.json / domain_map.json锛?upstream/PQQP            鈫?瀹樻柟浠ｇ爜锛堟湭淇敼锛?experiments/ code/ notes/ 鈫?绌猴紝寰呴樁娈典簩濉厖
+```
+
+## 涓夋潯鏃㈡垚浜嬪疄锛堜笉鍙粫杩囷級
+
+| # | 浜嬪疄 | 涓€鎵嬫潵婧?|
+| --- | --- | --- |
+| 1 | PQQP 宸茶 ICLR 2026 褰曠敤 | [arXiv:2603.18426](https://arxiv.org/abs/2603.18426) 路 [OpenReview KWtOTMMvKU](https://openreview.net/forum?id=KWtOTMMvKU) 路 [GitHub](https://github.com/snudatalab/PQQP) |
+| 2 | 鍓灊-閲忓寲闈炴浜ゅ凡鏈夋暟瀛﹁瘉鏄?| [Harma et al. 2025, arXiv:2405.20935](https://arxiv.org/abs/2405.20935) |
+| 3 | TMLR 鎷掔粷浼氳鎵╁睍鐗堬紝绂佸鐢ㄦ枃瀛?鍥?缁撴灉 | [TMLR Editorial Policies](https://jmlr.org/tmlr/editorial-policies.html) |
+
+## 涓嬩竴姝ワ紙闇€瑕佷綘鎷嶆澘锛?
+| 鍐崇瓥 | 閫夐」 | 寤鸿 |
+| --- | --- | --- |
+| D1 鍛介 | A 鍘熷懡棰?/ B 骞叉壈椤规満鍒?/ C regime 閿欓厤璇婃柇 + 鍙绠楅娴嬪櫒 | **C**锛堝敮涓€鍚屾椂閬垮紑涓ょ瘒鎾炶溅涓斿彲璇佷吉鐨勶級 |
+| D2 璺嚎 | 鐞嗚浼樺厛 / 瀹為獙浼樺厛 | 鐞嗚浼樺厛锛圱MLR 璇勪及鏍囧噯鏄?claims 鏈夎瘉鎹?锛屼笉鏄埛鐐癸級 |
+| D3 鐜 | 瑁?miniforge py3.10 / 鐩存帴 apt 瑁?torch | miniforge锛坱orch 2.2.1 鏃?cp312 杞瓙锛宲y3.12 鐩存帴瑁呭繀澶辫触锛?|
+

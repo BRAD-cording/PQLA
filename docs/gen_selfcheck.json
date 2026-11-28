@@ -1,0 +1,485 @@
+{
+  "direction": "joint model compression order",
+  "n_candidates": 7,
+  "collision": {
+    "per_idea": [
+      {
+        "id": "C1",
+        "idea": "顺序效应的失效边界：量化零值坍缩判据 当对称分组量化把绝大多数小权重压成 0 时（我们实测 b=2、p=0.5 时 flip=0.499 而 Δ 精确为 0），剪枝退化为冗余操作，压缩顺序效应消失；零值率 z 是可计算的失效判据，z>z* ",
+        "most_similar": [
+          {
+            "similarity": 0.005,
+            "title": "Model Compression with Keras Pruning and Post-Training Quantization",
+            "year": 2026,
+            "doi": "10.36227/techrxiv.176761848.82072851/v1",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.004,
+            "title": "Unified Response Geometry for Structured Pruning",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2609.18239",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.0,
+            "title": "Prune-then-Quantize or Quantize-then-Prune? Understanding the Impact of Compression Order in Joint M",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2603.18426",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      },
+      {
+        "id": "C2",
+        "idea": "块内最大元存活率 ρ：disjointness 违反为何无害的定量解释 两个既有理论的承重前提是'块内最大元存活'；我们在真实权重上测得 magnitude ρ=1.0000、Wanda ρ=0.9990，说明尺度通道结构性关闭，这解释了为",
+        "most_similar": [
+          {
+            "similarity": 0.025,
+            "title": "IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning",
+            "year": 2025,
+            "doi": "10.48550/arxiv.2507.14171",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.024,
+            "title": "When Does Model Compression Pay Off on a CPU? A Controlled Study of Quantization, Pruning and Distil",
+            "year": 2026,
+            "doi": "10.2139/ssrn.7508159",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.024,
+            "title": "Model Compression with Keras Pruning and Post-Training Quantization",
+            "year": 2026,
+            "doi": "10.36227/techrxiv.176761848.82072851/v1",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      },
+      {
+        "id": "C3",
+        "idea": "让剪枝主动瞄准块内最大元：以缩小量化尺度为目标的联合剪枝 既然 max 存活会撑大量化尺度、放大保留元素的量化误差，那么刻意剪掉部分块内最大元可换取更细的量化分辨率；存在使总误差最小的'反直觉剪枝目标'，与 magnitude 剪枝方向相反",
+        "most_similar": [
+          {
+            "similarity": 0.015,
+            "title": "IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning",
+            "year": 2025,
+            "doi": "10.48550/arxiv.2507.14171",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.013,
+            "title": "When Does Model Compression Pay Off on a CPU? A Controlled Study of Quantization, Pruning and Distil",
+            "year": 2026,
+            "doi": "10.2139/ssrn.7508159",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.011,
+            "title": "Model Compression with Keras Pruning and Post-Training Quantization",
+            "year": 2026,
+            "doi": "10.36227/techrxiv.176761848.82072851/v1",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      },
+      {
+        "id": "C4",
+        "idea": "联合压缩顺序的小模型复现基准与开源管线 在 0.5B–1.1B 上提供可复现的顺序对比管线（CPU 可跑），复现 A>0 的方向并公开脚本，作为后续理论工作的低成本试验台。",
+        "most_similar": [
+          {
+            "similarity": 0.007,
+            "title": "When Does Model Compression Pay Off on a CPU? A Controlled Study of Quantization, Pruning and Distil",
+            "year": 2026,
+            "doi": "10.2139/ssrn.7508159",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.005,
+            "title": "Model Compression with Keras Pruning and Post-Training Quantization",
+            "year": 2026,
+            "doi": "10.36227/techrxiv.176761848.82072851/v1",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.005,
+            "title": "Unified Response Geometry for Structured Pruning",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2609.18239",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      },
+      {
+        "id": "C5",
+        "idea": "顺序决策的免训练预测器：从单次前向统计预测 A 的符号 用一次前向得到的统计量（零值率 z、最大元存活率 ρ、掩码翻转率 flip）预测顺序优势的符号与量级，避免跑两种顺序。",
+        "most_similar": [
+          {
+            "similarity": 0.001,
+            "title": "Model Compression with Keras Pruning and Post-Training Quantization",
+            "year": 2026,
+            "doi": "10.36227/techrxiv.176761848.82072851/v1",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.0,
+            "title": "Prune-then-Quantize or Quantize-then-Prune? Understanding the Impact of Compression Order in Joint M",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2603.18426",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.0,
+            "title": "Joint Structural Pruning and Mixed-Precision Quantization for LLM Compression",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2606.07819",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      },
+      {
+        "id": "C6",
+        "idea": "联合压缩顺序的反例搜索：A<0 是否存在且可复现 PQQP 报告顺序优势恒非负。我们系统搜索 A<0 的条件（剪枝器×位宽×剪枝比×组大小×校准集），若存在稳定反例则其假设的普适性被限界；若不存在则给出首个'无反例'的经验边界——两者都是有",
+        "most_similar": [
+          {
+            "similarity": 0.004,
+            "title": "Model Compression with Keras Pruning and Post-Training Quantization",
+            "year": 2026,
+            "doi": "10.36227/techrxiv.176761848.82072851/v1",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.0,
+            "title": "Prune-then-Quantize or Quantize-then-Prune? Understanding the Impact of Compression Order in Joint M",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2603.18426",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.0,
+            "title": "Joint Structural Pruning and Mixed-Precision Quantization for LLM Compression",
+            "year": 2026,
+            "doi": "10.48550/arxiv.2606.07819",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      },
+      {
+        "id": "C7",
+        "idea": "把因果中介分析搬进压缩：A 的通道归因 顺序优势 A 由尺度通道、判据通道、层间传播三路中介产生。用因果中介分析（natural direct/indirect effects）在权重级做受控干预（固定掩码/固定尺度/固定层序），可把 A ",
+        "most_similar": [
+          {
+            "similarity": 0.026,
+            "title": "Evaluating Structured Pruning and Quantization Strategies for Edge-Efficient Traffic Object Detectio",
+            "year": 2026,
+            "doi": "10.1051/itmconf/20269103007",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.015,
+            "title": "IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning",
+            "year": 2025,
+            "doi": "10.48550/arxiv.2507.14171",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          },
+          {
+            "similarity": 0.014,
+            "title": "Optimal pruning for tree-structured vector quantization",
+            "year": 1992,
+            "doi": "10.1016/0306-4573(92)90064-7",
+            "facet_overlap_slots": {
+              "application_domain": "",
+              "purpose": "",
+              "mechanism": "",
+              "evaluation": ""
+            }
+          }
+        ]
+      }
+    ],
+    "sim_mode": "offline",
+    "note": "相似度为语义相似启发式;**最像≠撞车**,novel/not-novel 判决归 idea-critique(target/background 分解)。facet 槽位留下游拆 delta。"
+  },
+  "dedup": {
+    "n": 7,
+    "mode": "semantic_sim-offline",
+    "n_pairs": 21,
+    "mean_sim": 0.0721,
+    "std_sim": 0.0239,
+    "threshold": 0.0961,
+    "suspected_variants": [
+      {
+        "a": "C2",
+        "b": "C3",
+        "sim": 0.1185
+      },
+      {
+        "a": "C1",
+        "b": "C6",
+        "sim": 0.1154
+      },
+      {
+        "a": "C4",
+        "b": "C6",
+        "sim": 0.1052
+      },
+      {
+        "a": "C1",
+        "b": "C7",
+        "sim": 0.1015
+      },
+      {
+        "a": "C1",
+        "b": "C5",
+        "sim": 0.0965
+      }
+    ],
+    "note": "_shared/semantic_sim 离线档(字符3gram余弦+词干Jaccard+语序惩罚，识别倒装/中文按字)；仍是字面/词形匹配，纯同义/跨语言需 embedding 档。 标'疑似变体'是提示人工合并，不自动删。阈值=批内 mean+1σ（相对差）。"
+  },
+  "coverage": {
+    "total": 7,
+    "min_total": 15,
+    "counts": {
+      "gap-driven": 1,
+      "method-transfer": 1,
+      "data-driven": 1,
+      "problem-reframe": 1,
+      "combination": 1,
+      "theory-gap": 1,
+      "efficiency": 1
+    },
+    "missing_angles": [],
+    "passed": true,
+    "advisory": true,
+    "errors": [],
+    "warnings": [
+      "原始候选仅 7 条 < 建议值 15；数量不单独阻断，检查机制谱系与判别实验"
+    ]
+  },
+  "findings": {
+    "schema": "light.findings.v1",
+    "producer": "idea-generation",
+    "target": "joint model compression order",
+    "verdict": "warn",
+    "gates": [
+      {
+        "gate": "idea_collision",
+        "status": "warn",
+        "severity": "major",
+        "findings": [
+          {
+            "loc": "C1→10.36227/techrxiv.176761848.82072851/v1",
+            "issue": "候选「C1」最像前作:「Model Compression with Keras Pruning and Post-Training Quantization」(2026) 语义相似=0.005",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          },
+          {
+            "loc": "C2→10.48550/arxiv.2507.14171",
+            "issue": "候选「C2」最像前作:「IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning」(2025) 语义相似=0.025",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          },
+          {
+            "loc": "C3→10.48550/arxiv.2507.14171",
+            "issue": "候选「C3」最像前作:「IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning」(2025) 语义相似=0.015",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          },
+          {
+            "loc": "C4→10.2139/ssrn.7508159",
+            "issue": "候选「C4」最像前作:「When Does Model Compression Pay Off on a CPU? A Controlled Study of Quantization, Pruning and Distil」(2026) 语义相似=0.007",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          },
+          {
+            "loc": "C5→10.36227/techrxiv.176761848.82072851/v1",
+            "issue": "候选「C5」最像前作:「Model Compression with Keras Pruning and Post-Training Quantization」(2026) 语义相似=0.001",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          },
+          {
+            "loc": "C6→10.36227/techrxiv.176761848.82072851/v1",
+            "issue": "候选「C6」最像前作:「Model Compression with Keras Pruning and Post-Training Quantization」(2026) 语义相似=0.004",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          },
+          {
+            "loc": "C7→10.1051/itmconf/20269103007",
+            "issue": "候选「C7」最像前作:「Evaluating Structured Pruning and Quantization Strategies for Edge-Efficient Traffic Object Detectio」(2026) 语义相似=0.026",
+            "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+            "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+            "rule": "collision.semantic_sim"
+          }
+        ],
+        "note": "撞车前置自查(warn):每候选的最像前作+facet 槽位喂 idea-critique;novel 判决归下游,本门不阻断。"
+      },
+      {
+        "gate": "pseudo_diversity",
+        "status": "warn",
+        "severity": "major",
+        "findings": [
+          {
+            "loc": "C2↔C3",
+            "issue": "疑似换皮变体对:C2 ↔ C3 相似度=0.1185 ≥ 批内阈值=0.0961",
+            "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+            "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+            "rule": "diversity.semantic_sim"
+          },
+          {
+            "loc": "C1↔C6",
+            "issue": "疑似换皮变体对:C1 ↔ C6 相似度=0.1154 ≥ 批内阈值=0.0961",
+            "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+            "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+            "rule": "diversity.semantic_sim"
+          },
+          {
+            "loc": "C4↔C6",
+            "issue": "疑似换皮变体对:C4 ↔ C6 相似度=0.1052 ≥ 批内阈值=0.0961",
+            "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+            "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+            "rule": "diversity.semantic_sim"
+          },
+          {
+            "loc": "C1↔C7",
+            "issue": "疑似换皮变体对:C1 ↔ C7 相似度=0.1015 ≥ 批内阈值=0.0961",
+            "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+            "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+            "rule": "diversity.semantic_sim"
+          },
+          {
+            "loc": "C1↔C5",
+            "issue": "疑似换皮变体对:C1 ↔ C5 相似度=0.0965 ≥ 批内阈值=0.0961",
+            "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+            "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+            "rule": "diversity.semantic_sim"
+          }
+        ],
+        "note": "防伪多样(warn):semantic_sim 标'疑似变体对';提示人工合并,不自动删,不阻断。"
+      },
+      {
+        "gate": "frame_lock",
+        "status": "warn",
+        "severity": "minor",
+        "findings": [
+          {
+            "loc": "divergence",
+            "issue": "原始候选仅 7 条 < 建议值 15；数量不单独阻断，检查机制谱系与判别实验",
+            "fix": "补其余角度均衡发散。",
+            "rule": "frame_lock.coverage"
+          }
+        ],
+        "note": "反 frame-lock(warn):某角度0/总量不足=发散面窄;非阻断,只提示回去补激发算子。"
+      }
+    ],
+    "summary": "idea-generation 自查门:撞车前置自查(warn)+防伪多样(warn)+反 frame-lock(warn);critical 撞车/无创新一票否决归 idea-critique(stage 4)。",
+    "fresh_evidence": true
+  },
+  "findings_available": true
+}

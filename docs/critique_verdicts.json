@@ -1,0 +1,85 @@
+{
+  "idea_id": "?",
+  "direction": "joint model compression: compression order, pruning-quantization interference",
+  "most_similar": [],
+  "verified": [],
+  "sim_mode": "n/a",
+  "novelty_report": {
+    "n_claims": 1,
+    "claims": [
+      {
+        "id": "?",
+        "declared": "novel",
+        "derived_novelty": "evidence-missing",
+        "libs": [],
+        "n_ok_hits": 0,
+        "has_same": false,
+        "target_same": false,
+        "collisions": [],
+        "flags": [
+          {
+            "code": "EVIDENCE-MISSING",
+            "severity": "high",
+            "msg": "论断?无 HTTP 200 检索证据却标 novel——创新性维度应封顶并标 evidence-missing"
+          }
+        ]
+      }
+    ],
+    "overall_novelty": "evidence-missing",
+    "high_flag_count": 1,
+    "verdict_hooks": {
+      "trigger_novelty_overclaim": false,
+      "trigger_originality_block": false,
+      "trigger_evidence_missing_cap": true,
+      "trigger_target_collision": false,
+      "trigger_collision_underclaim": false
+    },
+    "flags": [
+      {
+        "code": "EVIDENCE-MISSING",
+        "severity": "high",
+        "msg": "论断?无 HTTP 200 检索证据却标 novel——创新性维度应封顶并标 evidence-missing"
+      }
+    ],
+    "note": "只勾稽'结论是否与自己的检索证据自洽'，不替你判 idea 真新不新（须真检索+人判）。same 撞车→创新性<45 block；overclaim/evidence-missing 喂回 Step6 否决项。"
+  },
+  "findings": {
+    "schema": "light.findings.v1",
+    "producer": "idea-critique",
+    "target": "?",
+    "verdict": "warn",
+    "gates": [
+      {
+        "gate": "collision",
+        "status": "warn",
+        "severity": "major",
+        "findings": [
+          {
+            "loc": "?",
+            "issue": "论断?无 HTTP 200 检索证据却标 novel——创新性维度应封顶并标 evidence-missing",
+            "fix": "补 delta/补检索交叉验证",
+            "rule": "EVIDENCE-MISSING"
+          }
+        ],
+        "note": "未判 same 撞车，但有增量/覆盖警示(overall=evidence-missing)。"
+      },
+      {
+        "gate": "fatal_flaw",
+        "status": "skip",
+        "severity": "info",
+        "findings": [],
+        "note": "未提供八维严审分(scores)：无创新否决门跳过(须先逐卡完整严审)。"
+      },
+      {
+        "gate": "anti_sycophancy",
+        "status": "skip",
+        "severity": "info",
+        "findings": [],
+        "note": "无反驳应答记录：反谄媚门跳过(单轮严审无须)。"
+      }
+    ],
+    "summary": "idea-critique critical 否决门：撞车(critical)+无创新(critical)+反谄媚(warn)；撞车/无创新一票否决 → run_checkpoint --stage 4 聚合 exit 1 → reroute 4→3。",
+    "fresh_evidence": true
+  },
+  "findings_available": true
+}

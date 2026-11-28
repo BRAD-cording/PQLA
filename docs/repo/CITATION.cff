@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use this code or the audit protocol, please cite the paper below."
+title: "When Does Compression Pay Off? A TensorRT Audit of Precision Ladders for Lightweight Medical Image Classifiers"
+authors:
+  - family-names: "Zhang"
+    given-names: "Yibo"
+    affiliation: "Universiti Utara Malaysia"
+  - family-names: "Mohd Pozi"
+    given-names: "Muhammad Syafiq bin"
+    affiliation: "Universiti Utara Malaysia"
+  - family-names: "Ghazali"
+    given-names: "Osman B"
+    affiliation: "Universiti Utara Malaysia"
+type: software
+version: "1.0.0"
+license: MIT
+repository-code: "https://github.com/<ORG>/pqqp-precision-ladder-audit"
+keywords:
+  - TensorRT
+  - post-training quantization
+  - INT8
+  - structured sparsity
+  - edge inference
+  - medical image classification
+abstract: >
+  A deployment audit of the FP32/FP16/INT8/2:4 precision ladder for small medical image classifiers,
+  showing that INT8 post-training quantization can silently fail to quantize vision transformers.

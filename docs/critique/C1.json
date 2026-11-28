@@ -1,0 +1,55 @@
+{
+ "id": "C1",
+ "idea": "顺序效应的失效边界：量化零值坍缩判据（z>z* 时顺序优势不可检测）",
+ "scores": {
+  "originality": 55,
+  "soundness": 62,
+  "data": 68,
+  "experiment": 52,
+  "contribution": 50,
+  "delta": 52,
+  "feasibility": 92,
+  "impact": 52
+ },
+ "most_similar": [
+  {
+   "doi": "10.48550/arxiv.2603.18426",
+   "work": "PQQP (ICLR 2026)",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "PQQP 的 D.6 把反例笼统归为'性能崩塌'；本条给出机制判据（量化零值率 z）而非现象描述"
+  },
+  {
+   "doi": "10.48550/arxiv.2405.20935",
+   "work": "Harma 2025",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "Harma 的前提是 max 存活；本条讨论低比特下剪枝退化为冗余，属其前提之外的 regime"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/M2_M3_RESULTS.md#M2",
+  "experiments/synthetic/RESULTS.md"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 55,
+ "unresolved_critical": false,
+ "top3_rejections": [
+  {
+   "reason": "机制可能只是 b=2 不可用区间的伪影",
+   "rebuttable": true,
+   "rebuttal": "在 A>0 的可用区间构造高 z 样本即可分辨——需补实验"
+  },
+  {
+   "reason": "z 是量化器已知统计量，判据属平凡",
+   "rebuttable": true,
+   "rebuttal": "此前无人把 z 与顺序效应联系；但'联系'本身仍需理论化"
+  },
+  {
+   "reason": "只在一个模型一个 p 上观测",
+   "rebuttable": false,
+   "rebuttal": "尚无跨模型证据，本轮不可解"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

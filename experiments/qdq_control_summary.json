@@ -1,0 +1,16 @@
+{
+ "experiment": "INT8 control battery for the compact ViT and ResNet-18",
+ "device": "RTX 4090 D, TensorRT 10.16.1.11, ONNX opset 17, static batch 1",
+ "calibration": "512 val images (BloodMNIST, train-only normalization)",
+ "findings": {
+  "vit_implicit_minmax": {"ratio": 1.0, "int8_tensors": 0, "note": "the original headline result"},
+  "vit_implicit_entropy": {"ratio": 0.9992, "int8_tensors": null, "note": "changing the calibrator does NOT help"},
+  "vit_explicit_qdq": {"ratio": 0.3792, "engine_bytes": 4229892, "fp32_engine_bytes": 11179188,
+                       "int8_tensors": 206, "float32_tensors": 84,
+                       "note": "symmetric int8 Q/DQ DOES quantize the ViT"},
+  "r18_implicit_entropy": {"ratio": 0.1585, "note": "quantizes as expected"},
+  "r18_explicit_qdq": {"status": "parse failed", "note": "ORT QDQ graph rejected at the conv weight DequantizeLinear node"}
+ },
+ "conclusion": "The failure is in the implicit calibration path, not in the architecture. Given an explicit symmetric INT8 Q/DQ graph the same ViT quantizes to 206 INT8 tensors (engine 0.38x). The engine-size ratio correctly flagged the implicit-path no-op.",
+ "caveat": "The ResNet-18 Q/DQ graph was rejected by the TensorRT parser, so the explicit-path comparison is available for the ViT only; the ResNet-18 comparison rests on the implicit path."
+}

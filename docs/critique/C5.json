@@ -1,0 +1,47 @@
+{
+ "id": "C5",
+ "idea": "顺序决策的免训练预测器：从单次前向统计预测 A 的符号",
+ "scores": {
+  "originality": 52,
+  "soundness": 35,
+  "data": 50,
+  "experiment": 35,
+  "contribution": 45,
+  "delta": 45,
+  "feasibility": 65,
+  "impact": 55
+ },
+ "most_similar": [
+  {
+   "doi": "10.48550/arxiv.2603.18426",
+   "work": "PQQP",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "其要跑两种顺序才得 A；本条试图免跑"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/M2_M3_RESULTS.md#M2"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 52,
+ "unresolved_critical": true,
+ "top3_rejections": [
+  {
+   "reason": "单变量 flip 已实测失败（−0.07）",
+   "rebuttable": false,
+   "rebuttal": "已知失败"
+  },
+  {
+   "reason": "A 可能由层间传播决定，单层统计量不足",
+   "rebuttable": true,
+   "rebuttal": "需多变量 + 留出验证"
+  },
+  {
+   "reason": "免跑预测器的实用价值未证",
+   "rebuttable": true,
+   "rebuttal": "可测加速比"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

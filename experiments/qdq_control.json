@@ -1,0 +1,45 @@
+{
+ "vit": {
+  "onnx": "checkpoints/bloodmnist_vit_s0_i28_e30_b1.onnx",
+  "fp32_bytes": 11179188,
+  "fp32_layers": {
+   "no_precision_field": 0,
+   "sample": "{\"Layers\": [\"/p/Conv\"\n,\"__myl_ReshTranAddMeanSubMulMeanAddSqrtDivMulMulAdd_myl1_0\"\n,\"/blocks/blocks.0/att/MatMul_2+/blocks/blocks.0/att/MatMul_1+/blocks/blocks.0/att/MatMul_myl1_1\"\n,\"/blocks/blocks.0/att/MatMul_3_myl1_2\"\n,\"__myl_MaxrSubExpSumDivMul_myl1_3\"\n,\"/blocks/blocks.0/att/MatMul_4_myl1_4\"\n,\"_"
+  },
+  "qdq_zero_point_dtypes": [
+   1,
+   3
+  ],
+  "qdq_engine_bytes": 4239516,
+  "qdq_layers": {
+   "no_precision_field": 0,
+   "sample": "{\"Layers\": [\"input_QuantizeLinear\"\n,\"p.weight_quantized + /p/Conv\"\n,\"__myl_MulMinMaxRounCastReshTranCastMulAddMeanSubMulMeanAddSqrtDivMulMulAddMulMinMaxRounCast_myl2_0\"\n,\"__mye61248_myl2_1\"\n,\"/blocks/blocks.0/att/MatMul_myl2_2\"\n,\"__myl_CastMulAddMulMinMaxRounCast_myl2_3\"\n,\"__myl_MoveConc_myl2_4\"\n,\"_"
+  },
+  "qdq_ratio": 0.3792329102972416,
+  "entropy_engine_bytes": 11170300,
+  "entropy_layers": {
+   "no_precision_field": 0,
+   "sample": "{\"Layers\": [\"/p/Conv\"\n,\"__myl_ReshTranAddMeanSubMulMeanAddSqrtDivMulMulAdd_myl1_0\"\n,\"/blocks/blocks.0/att/MatMul_2+/blocks/blocks.0/att/MatMul_1+/blocks/blocks.0/att/MatMul_myl1_1\"\n,\"/blocks/blocks.0/att/MatMul_3_myl1_2\"\n,\"__myl_MaxrSubExpSumDivMul_myl1_3\"\n,\"/blocks/blocks.0/att/MatMul_4_myl1_4\"\n,\"_"
+  },
+  "entropy_ratio": 0.9992049512003913
+ },
+ "r18": {
+  "onnx": "checkpoints/bloodmnist_r18_s0_i28_e30_b1.onnx",
+  "fp32_bytes": 73088052,
+  "fp32_layers": {
+   "no_precision_field": 0,
+   "sample": "{\"Layers\": [\"/conv1/Conv + /relu/Relu\"\n,\"/layer1/layer1.0/conv1/Conv + /layer1/layer1.0/relu/Relu\"\n,\"/layer1/layer1.0/conv2/Conv + /layer1/layer1.0/Add + /layer1/layer1.0/relu_1/Relu\"\n,\"/layer1/layer1.1/conv1/Conv + /layer1/layer1.1/relu/Relu\"\n,\"/layer1/layer1.1/conv2/Conv + /layer1/layer1.1/Add + /"
+  },
+  "qdq_zero_point_dtypes": [
+   1,
+   3
+  ],
+  "qdq_error": "parse failed",
+  "entropy_engine_bytes": 11581372,
+  "entropy_layers": {
+   "no_precision_field": 0,
+   "sample": "{\"Layers\": [\"/conv1/Conv + /relu/Relu\"\n,\"Reformatting CopyNode for Output Tensor 0 to /conv1/Conv + /relu/Relu\"\n,\"/layer1/layer1.0/conv1/Conv + /layer1/layer1.0/relu/Relu\"\n,\"/layer1/layer1.0/conv2/Conv + /layer1/layer1.0/Add + /layer1/layer1.0/relu_1/Relu\"\n,\"/layer1/layer1.1/conv1/Conv + /layer1/lay"
+  },
+  "entropy_ratio": 0.15845780100966433
+ }
+}

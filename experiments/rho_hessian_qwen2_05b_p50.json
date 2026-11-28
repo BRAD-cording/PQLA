@@ -1,0 +1,1019 @@
+{
+ "model": "D:\\Harness\\pqqp-overlap\\.models\\models\\Qwen--Qwen2-0.5B-Instruct\\snapshots\\master",
+ "p": 0.5,
+ "weighted": {
+  "rho": 1.0,
+  "frac_groups_rho_lt_1": 0.0,
+  "mask_overlap_with_magnitude": 0.947155639433708
+ },
+ "layers": [
+  {
+   "layer": "model.layers.0.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9095484018325806
+  },
+  {
+   "layer": "model.layers.0.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9047676920890808
+  },
+  {
+   "layer": "model.layers.0.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.890625
+  },
+  {
+   "layer": "model.layers.0.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9010782241821289
+  },
+  {
+   "layer": "model.layers.0.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9804072380065918
+  },
+  {
+   "layer": "model.layers.0.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9794765710830688
+  },
+  {
+   "layer": "model.layers.0.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9545453190803528
+  },
+  {
+   "layer": "model.layers.1.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8906424641609192
+  },
+  {
+   "layer": "model.layers.1.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8994489312171936
+  },
+  {
+   "layer": "model.layers.1.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8958914875984192
+  },
+  {
+   "layer": "model.layers.1.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9126749038696289
+  },
+  {
+   "layer": "model.layers.1.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9677729606628418
+  },
+  {
+   "layer": "model.layers.1.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9679468870162964
+  },
+  {
+   "layer": "model.layers.1.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9609168767929077
+  },
+  {
+   "layer": "model.layers.2.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9203752875328064
+  },
+  {
+   "layer": "model.layers.2.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9226248860359192
+  },
+  {
+   "layer": "model.layers.2.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9234619140625
+  },
+  {
+   "layer": "model.layers.2.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8708097338676453
+  },
+  {
+   "layer": "model.layers.2.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9754570126533508
+  },
+  {
+   "layer": "model.layers.2.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9756148457527161
+  },
+  {
+   "layer": "model.layers.2.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9820162057876587
+  },
+  {
+   "layer": "model.layers.3.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9390047192573547
+  },
+  {
+   "layer": "model.layers.3.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9396623969078064
+  },
+  {
+   "layer": "model.layers.3.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9394879937171936
+  },
+  {
+   "layer": "model.layers.3.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9027373790740967
+  },
+  {
+   "layer": "model.layers.3.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9827674627304077
+  },
+  {
+   "layer": "model.layers.3.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9820685386657715
+  },
+  {
+   "layer": "model.layers.3.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9385578036308289
+  },
+  {
+   "layer": "model.layers.4.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9106819033622742
+  },
+  {
+   "layer": "model.layers.4.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9143241047859192
+  },
+  {
+   "layer": "model.layers.4.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9091971516609192
+  },
+  {
+   "layer": "model.layers.4.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9090526103973389
+  },
+  {
+   "layer": "model.layers.4.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9752105474472046
+  },
+  {
+   "layer": "model.layers.4.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9741486310958862
+  },
+  {
+   "layer": "model.layers.4.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9526872038841248
+  },
+  {
+   "layer": "model.layers.5.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9226323366165161
+  },
+  {
+   "layer": "model.layers.5.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9271588921546936
+  },
+  {
+   "layer": "model.layers.5.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9240548014640808
+  },
+  {
+   "layer": "model.layers.5.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9048075675964355
+  },
+  {
+   "layer": "model.layers.5.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9753766655921936
+  },
+  {
+   "layer": "model.layers.5.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9749769568443298
+  },
+  {
+   "layer": "model.layers.5.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9341967701911926
+  },
+  {
+   "layer": "model.layers.6.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9417452216148376
+  },
+  {
+   "layer": "model.layers.6.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9425920844078064
+  },
+  {
+   "layer": "model.layers.6.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9459403157234192
+  },
+  {
+   "layer": "model.layers.6.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.896394670009613
+  },
+  {
+   "layer": "model.layers.6.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9715622067451477
+  },
+  {
+   "layer": "model.layers.6.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9708665013313293
+  },
+  {
+   "layer": "model.layers.6.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9286792874336243
+  },
+  {
+   "layer": "model.layers.7.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9337681531906128
+  },
+  {
+   "layer": "model.layers.7.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9350062608718872
+  },
+  {
+   "layer": "model.layers.7.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9330706000328064
+  },
+  {
+   "layer": "model.layers.7.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9204773902893066
+  },
+  {
+   "layer": "model.layers.7.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9682236313819885
+  },
+  {
+   "layer": "model.layers.7.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9676697254180908
+  },
+  {
+   "layer": "model.layers.7.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9091356992721558
+  },
+  {
+   "layer": "model.layers.8.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9128769040107727
+  },
+  {
+   "layer": "model.layers.8.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9131556749343872
+  },
+  {
+   "layer": "model.layers.8.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9192591905593872
+  },
+  {
+   "layer": "model.layers.8.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8834527730941772
+  },
+  {
+   "layer": "model.layers.8.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9553612470626831
+  },
+  {
+   "layer": "model.layers.8.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9551735520362854
+  },
+  {
+   "layer": "model.layers.8.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9234724640846252
+  },
+  {
+   "layer": "model.layers.9.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.900056779384613
+  },
+  {
+   "layer": "model.layers.9.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9014195203781128
+  },
+  {
+   "layer": "model.layers.9.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8986991047859192
+  },
+  {
+   "layer": "model.layers.9.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8890032172203064
+  },
+  {
+   "layer": "model.layers.9.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9547692537307739
+  },
+  {
+   "layer": "model.layers.9.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9548436403274536
+  },
+  {
+   "layer": "model.layers.9.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9250960946083069
+  },
+  {
+   "layer": "model.layers.10.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8774986863136292
+  },
+  {
+   "layer": "model.layers.10.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8775983452796936
+  },
+  {
+   "layer": "model.layers.10.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8892298936843872
+  },
+  {
+   "layer": "model.layers.10.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8540064096450806
+  },
+  {
+   "layer": "model.layers.10.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9561680555343628
+  },
+  {
+   "layer": "model.layers.10.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.955886721611023
+  },
+  {
+   "layer": "model.layers.10.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9178829193115234
+  },
+  {
+   "layer": "model.layers.11.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9015266299247742
+  },
+  {
+   "layer": "model.layers.11.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9068254828453064
+  },
+  {
+   "layer": "model.layers.11.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9046282172203064
+  },
+  {
+   "layer": "model.layers.11.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9055923223495483
+  },
+  {
+   "layer": "model.layers.11.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9765253067016602
+  },
+  {
+   "layer": "model.layers.11.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9758773446083069
+  },
+  {
+   "layer": "model.layers.11.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9017173647880554
+  },
+  {
+   "layer": "model.layers.12.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9177345633506775
+  },
+  {
+   "layer": "model.layers.12.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9243512749671936
+  },
+  {
+   "layer": "model.layers.12.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9232875108718872
+  },
+  {
+   "layer": "model.layers.12.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8594248294830322
+  },
+  {
+   "layer": "model.layers.12.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.979421079158783
+  },
+  {
+   "layer": "model.layers.12.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9785743951797485
+  },
+  {
+   "layer": "model.layers.12.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9105706214904785
+  },
+  {
+   "layer": "model.layers.13.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9172811508178711
+  },
+  {
+   "layer": "model.layers.13.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9190499186515808
+  },
+  {
+   "layer": "model.layers.13.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9161376953125
+  },
+  {
+   "layer": "model.layers.13.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9168551564216614
+  },
+  {
+   "layer": "model.layers.13.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.976760745048523
+  },
+  {
+   "layer": "model.layers.13.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9762793779373169
+  },
+  {
+   "layer": "model.layers.13.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9204041957855225
+  },
+  {
+   "layer": "model.layers.14.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9180409908294678
+  },
+  {
+   "layer": "model.layers.14.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9155098795890808
+  },
+  {
+   "layer": "model.layers.14.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9168701171875
+  },
+  {
+   "layer": "model.layers.14.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9015365839004517
+  },
+  {
+   "layer": "model.layers.14.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9757947325706482
+  },
+  {
+   "layer": "model.layers.14.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9751600623130798
+  },
+  {
+   "layer": "model.layers.14.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9080815315246582
+  },
+  {
+   "layer": "model.layers.15.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9237907528877258
+  },
+  {
+   "layer": "model.layers.15.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9244908094406128
+  },
+  {
+   "layer": "model.layers.15.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9240025281906128
+  },
+  {
+   "layer": "model.layers.15.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9183847904205322
+  },
+  {
+   "layer": "model.layers.15.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9685292840003967
+  },
+  {
+   "layer": "model.layers.15.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.967758297920227
+  },
+  {
+   "layer": "model.layers.15.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8964347839355469
+  },
+  {
+   "layer": "model.layers.16.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9030861258506775
+  },
+  {
+   "layer": "model.layers.16.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9082903265953064
+  },
+  {
+   "layer": "model.layers.16.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9129813313484192
+  },
+  {
+   "layer": "model.layers.16.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9236836433410645
+  },
+  {
+   "layer": "model.layers.16.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9389244318008423
+  },
+  {
+   "layer": "model.layers.16.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9366046786308289
+  },
+  {
+   "layer": "model.layers.16.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8935909271240234
+  },
+  {
+   "layer": "model.layers.17.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9332374930381775
+  },
+  {
+   "layer": "model.layers.17.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9340122938156128
+  },
+  {
+   "layer": "model.layers.17.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9380231499671936
+  },
+  {
+   "layer": "model.layers.17.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8927276134490967
+  },
+  {
+   "layer": "model.layers.17.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9488961100578308
+  },
+  {
+   "layer": "model.layers.17.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.947641909122467
+  },
+  {
+   "layer": "model.layers.17.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9044964909553528
+  },
+  {
+   "layer": "model.layers.18.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9371612071990967
+  },
+  {
+   "layer": "model.layers.18.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9420689344406128
+  },
+  {
+   "layer": "model.layers.18.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9456787109375
+  },
+  {
+   "layer": "model.layers.18.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9122613668441772
+  },
+  {
+   "layer": "model.layers.18.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9645206928253174
+  },
+  {
+   "layer": "model.layers.18.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9641563296318054
+  },
+  {
+   "layer": "model.layers.18.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.922487199306488
+  },
+  {
+   "layer": "model.layers.19.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9496846199035645
+  },
+  {
+   "layer": "model.layers.19.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9512590765953064
+  },
+  {
+   "layer": "model.layers.19.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9500907063484192
+  },
+  {
+   "layer": "model.layers.19.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9254125356674194
+  },
+  {
+   "layer": "model.layers.19.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9638704061508179
+  },
+  {
+   "layer": "model.layers.19.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9630273580551147
+  },
+  {
+   "layer": "model.layers.19.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9169605374336243
+  },
+  {
+   "layer": "model.layers.20.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8698680400848389
+  },
+  {
+   "layer": "model.layers.20.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8821846842765808
+  },
+  {
+   "layer": "model.layers.20.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8917759656906128
+  },
+  {
+   "layer": "model.layers.20.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9431301951408386
+  },
+  {
+   "layer": "model.layers.20.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.960598349571228
+  },
+  {
+   "layer": "model.layers.20.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.960328996181488
+  },
+  {
+   "layer": "model.layers.20.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9104655385017395
+  },
+  {
+   "layer": "model.layers.21.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8385682106018066
+  },
+  {
+   "layer": "model.layers.21.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8470284342765808
+  },
+  {
+   "layer": "model.layers.21.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8898053765296936
+  },
+  {
+   "layer": "model.layers.21.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.943217396736145
+  },
+  {
+   "layer": "model.layers.21.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9591440558433533
+  },
+  {
+   "layer": "model.layers.21.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9584313631057739
+  },
+  {
+   "layer": "model.layers.21.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9175639748573303
+  },
+  {
+   "layer": "model.layers.22.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8515675067901611
+  },
+  {
+   "layer": "model.layers.22.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8701520562171936
+  },
+  {
+   "layer": "model.layers.22.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8961006999015808
+  },
+  {
+   "layer": "model.layers.22.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9563835263252258
+  },
+  {
+   "layer": "model.layers.22.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9658262729644775
+  },
+  {
+   "layer": "model.layers.22.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9647042155265808
+  },
+  {
+   "layer": "model.layers.22.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9301193356513977
+  },
+  {
+   "layer": "model.layers.23.self_attn.q_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.8917161822319031
+  },
+  {
+   "layer": "model.layers.23.self_attn.k_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.897705078125
+  },
+  {
+   "layer": "model.layers.23.self_attn.v_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9042445421218872
+  },
+  {
+   "layer": "model.layers.23.self_attn.o_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9560920596122742
+  },
+  {
+   "layer": "model.layers.23.mlp.gate_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9691253900527954
+  },
+  {
+   "layer": "model.layers.23.mlp.up_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9682938456535339
+  },
+  {
+   "layer": "model.layers.23.mlp.down_proj",
+   "rho": 1.0,
+   "frac_groups_rho_lt_1": 0.0,
+   "mask_overlap_with_magnitude": 0.9113792181015015
+  }
+ ]
+}

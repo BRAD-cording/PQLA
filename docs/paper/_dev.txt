@@ -1,0 +1,102 @@
+quantizes to 0.18 (Table 2c).
+Table
+2c.
+Standard
+models
+from
+timm
+(224×224
+input,
+randomly
+initialised;
+only
+engine size is measured).
+Is this specific to one machine? No. Running the
+same audit on a third device — an RTX 4060 Laptop
+GPU with 8 GB of memory, a different power and ther-
+mal envelope — gives the same split under TensorRT
+When Does Compression Pay Off? A TensorRT Audit of Precision Ladders for Lightweight Medical Image Classifiers
+7
+Variant
+Patch
+Depth
+Width
+Pooling
+Ratio
+INT8 applied
+base
+4
+6
+192
+mean
+0.996
+no
+d4
+4
+4
+192
+mean
+0.996
+no
+d12
+4
+12
+192
+mean
+1.002
+no
+w128
+4
+6
+128
+mean
+1.003
+no
+w384
+4
+6
+384
+mean
+1.003
+no
+CLS
+4
+6
+192
+CLS
+1.002
+no
+p7
+7
+6
+192
+mean
+0.996
+no
+p2
+2
+6
+192
+mean
+0.995
+no
+Model
+Ratio
+INT8 applied
+deit_tiny_patch16_224
+0.99
+no
+vit_tiny_patch16_224
+0.99
+no
+swin_tiny_patch4_window7_224
+1.00
+no
+resnet18 (control)
+0.18
+yes
+10.16.1.11: the ViT engine goes from 11.21 MB to 11.19
+MB (ratio 0.998, no quantization) while ResNet-18 goes
+from 54.58 MB to 11.66 MB (ratio 0.214). The three de-
+vices now cover two SM generations (8.9 and 8.7), two
+TensorRT versions, a

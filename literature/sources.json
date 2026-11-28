@@ -1,0 +1,115 @@
+{
+  "query": "joint model compression order pruning quantization interference",
+  "offline": false,
+  "sources": [
+    {
+      "name": "openalex",
+      "tier": "free",
+      "http": 200,
+      "ok": true,
+      "status": "OK"
+    },
+    {
+      "name": "arxiv",
+      "tier": "free",
+      "http": 200,
+      "ok": true,
+      "status": "OK"
+    },
+    {
+      "name": "crossref",
+      "tier": "free",
+      "http": 200,
+      "ok": true,
+      "status": "OK"
+    },
+    {
+      "name": "europe_pmc",
+      "tier": "free",
+      "http": 200,
+      "ok": true,
+      "status": "OK"
+    },
+    {
+      "name": "doaj",
+      "tier": "free",
+      "http": 200,
+      "ok": true,
+      "status": "OK"
+    },
+    {
+      "name": "semantic_scholar",
+      "tier": "free",
+      "http": 429,
+      "ok": false,
+      "status": "DOWN"
+    },
+    {
+      "name": "google_scholar",
+      "tier": "paywall",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "无反爬 API，需人工导出"
+    },
+    {
+      "name": "web_of_science",
+      "tier": "paywall",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "机构订阅墙"
+    },
+    {
+      "name": "scopus",
+      "tier": "paywall",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "机构订阅墙"
+    },
+    {
+      "name": "jcr",
+      "tier": "paywall",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "Clarivate 订阅数据"
+    },
+    {
+      "name": "cas_partition",
+      "tier": "paywall",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "中科院分区订阅墙"
+    },
+    {
+      "name": "cnki",
+      "tier": "cn_proxy",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "无免费 API，经 cn_journal_probe.py（ISSN→OpenAlex）或人工导入"
+    },
+    {
+      "name": "wanfang",
+      "tier": "cn_proxy",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "无免费 API，人工导入"
+    },
+    {
+      "name": "weipu",
+      "tier": "cn_proxy",
+      "http": null,
+      "ok": false,
+      "status": "UNAVAILABLE",
+      "reason": "无免费 API，人工导入"
+    }
+  ],
+  "ok_count": 5,
+  "claims": [],
+  "fresh_evidence": true
+}

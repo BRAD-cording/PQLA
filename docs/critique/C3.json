@@ -1,0 +1,54 @@
+{
+ "id": "C3",
+ "idea": "让剪枝主动瞄准块内最大元：以缩小量化尺度为目标的联合剪枝（U 形最优 τ*）",
+ "scores": {
+  "originality": 70,
+  "soundness": 42,
+  "data": 55,
+  "experiment": 38,
+  "contribution": 58,
+  "delta": 52,
+  "feasibility": 42,
+  "impact": 62
+ },
+ "most_similar": [
+  {
+   "doi": "unknown",
+   "work": "OWQ / SqueezeLLM 类 outlier-aware 量化",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "它们保留 outlier 保护量化；本条反向，为量化牺牲 outlier——目标函数相反"
+  },
+  {
+   "doi": "10.48550/arxiv.2405.20935",
+   "work": "Harma 2025",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "其把 max 存活当既定事实；本条把它当可优化变量"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/synthetic/RESULTS.md#MODE-A"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 70,
+ "unresolved_critical": true,
+ "top3_rejections": [
+  {
+   "reason": "剪掉大权重的直接误差可能永远压过尺度收益，τ*=0",
+   "rebuttable": true,
+   "rebuttal": "正是本条的判别实验；若成立则退回 OWQ 结论"
+  },
+  {
+   "reason": "outlier-aware 量化文献已覆盖该权衡",
+   "rebuttable": false,
+   "rebuttal": "需先检索确认 OWQ 是否已讨论'剪除 outlier'；当前未证否"
+  },
+  {
+   "reason": "只有合成证据，无模型级 U 形",
+   "rebuttable": true,
+   "rebuttal": "可在 0.5B 上扫 τ 验证"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

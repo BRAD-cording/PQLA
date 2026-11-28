@@ -1,0 +1,47 @@
+{
+ "id": "C4",
+ "idea": "联合压缩顺序的小模型复现基准与开源管线",
+ "scores": {
+  "originality": 22,
+  "soundness": 70,
+  "data": 60,
+  "experiment": 60,
+  "contribution": 25,
+  "delta": 20,
+  "feasibility": 98,
+  "impact": 25
+ },
+ "most_similar": [
+  {
+   "doi": "10.48550/arxiv.2603.18426",
+   "work": "PQQP",
+   "target_equivalent": true,
+   "stance": "supporting",
+   "delta": "同目标、同结论，仅降低算力门槛——属工程增量"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/M2_M3_RESULTS.md#M3"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 22,
+ "unresolved_critical": false,
+ "top3_rejections": [
+  {
+   "reason": "纯工程增量，无新知识",
+   "rebuttable": false,
+   "rebuttal": "承认"
+  },
+  {
+   "reason": "无校准/补偿，不构成有效复现",
+   "rebuttable": true,
+   "rebuttal": "可补校准"
+  },
+  {
+   "reason": "与 PQQP 仓库功能重叠",
+   "rebuttable": false,
+   "rebuttal": "重叠明显"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

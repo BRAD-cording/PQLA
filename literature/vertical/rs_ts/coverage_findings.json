@@ -1,0 +1,79 @@
+{
+  "schema": "light.findings.v1",
+  "producer": "full-search",
+  "target": "coverage",
+  "verdict": "warn",
+  "gates": [
+    {
+      "gate": "source_coverage",
+      "status": "warn",
+      "severity": "minor",
+      "findings": [
+        {
+          "loc": "source:semantic_scholar",
+          "issue": "免费源可达性降级: DEGRADED (HTTP 429)",
+          "fix": "该源视为未覆盖；判'活'时缺口随之加大",
+          "rule": "source_coverage.degraded"
+        },
+        {
+          "loc": "source:google_scholar",
+          "issue": "订阅墙/无免费 API 源未覆盖（无反爬 API，需人工导出）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:web_of_science",
+          "issue": "订阅墙/无免费 API 源未覆盖（机构订阅墙）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:scopus",
+          "issue": "订阅墙/无免费 API 源未覆盖（机构订阅墙）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:jcr",
+          "issue": "订阅墙/无免费 API 源未覆盖（Clarivate 订阅数据）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:cas_partition",
+          "issue": "订阅墙/无免费 API 源未覆盖（中科院分区订阅墙）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:cnki",
+          "issue": "订阅墙/无免费 API 源未覆盖（无免费 API，经 cn_journal_probe.py（ISSN→OpenAlex）或人工导入）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:wanfang",
+          "issue": "订阅墙/无免费 API 源未覆盖（无免费 API，人工导入）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        },
+        {
+          "loc": "source:weipu",
+          "issue": "订阅墙/无免费 API 源未覆盖（无免费 API，人工导入）",
+          "fix": "标 unavailable，判'活'时计入缺口；需人工导出题录 --import 交叉核对",
+          "rule": "source_coverage.paywall_gap"
+        }
+      ],
+      "note": "可达 5/14；免费层降级 9；订阅墙/中文层恒缺口 8"
+    },
+    {
+      "gate": "novelty_bound",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "无 gap 判定声明（claims 空），不产 bound 信号"
+    }
+  ],
+  "summary": "2 gate 执行: 0 fail / 1 warn / 1 pass",
+  "fresh_evidence": true
+}

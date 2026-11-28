@@ -1,0 +1,8 @@
+{
+ "onnx": "models30/path_qdq3.onnx",
+ "trt": "10.3.0",
+ "result": {
+  "status": "FAILED",
+  "error": "RuntimeError('In node 2 with name: onnx::Conv_193_DequantizeLinear and operator: DequantizeLinear (parseNode): INVALID_NODE: Invalid Node - onnx::Conv_193_DequantizeLinear\\nIDequantizeLayer::setPrecision: Error Code 3: API Usage Error (Parameter check failed, condition: isQuantized(dataType). A DequantizeLayer can only run in DataType::kINT8, DataType::kFP8 or DataType::kINT4precision)')"
+ }
+}

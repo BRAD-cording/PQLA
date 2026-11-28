@@ -1,0 +1,60 @@
+{
+  "schema": "light.findings.v1",
+  "producer": "figure",
+  "target": "unnamed",
+  "verdict": "fail",
+  "gates": [
+    {
+      "gate": "visual_honesty",
+      "status": "fail",
+      "severity": "critical",
+      "findings": [
+        {
+          "loc": "plot:L62",
+          "issue": "视觉不诚实:y 轴截断(起点非 0 且无断轴标注)——夸大组间高度差",
+          "fix": "在本阶段重画诚实化:柱图改零基线、或加断轴标注(brokenaxes/对角线)并在图注说明;双轴拆成两个 panel;3D 改 2D。确属正当(如放大真实细小差异)可经 run_checkpoint 授权通过并记 notes(spec §6 确认点)",
+          "evidence": "category=AXIS_TRUNCATE;context=ax.set_ylim(-1e-6, 6)",
+          "rule": "visual_honesty.axis_truncate"
+        }
+      ],
+      "note": "视觉不诚实(critical,spec §4.2:截 y 轴/双 y 轴伪相关)→ run_checkpoint --stage 9 exit 1。**本阶段重画修**(画法不诚实非数据问题:issue 不带 9→7 信号 → reroute 给 manual);静态 lint 只抓形态可疑,真误导终判需图注+人,正当截断可授权放行。"
+    },
+    {
+      "gate": "misrepresent_evidence",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "未提供图↔claim 绑定(figures 或带 claim/优先级的规划卡):把不显著当主图门跳过。"
+    },
+    {
+      "gate": "error_bars",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "未见柱图缺误差棒 / 误差棒未标类型。"
+    },
+    {
+      "gate": "colormap",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "未见 jet/rainbow 等非感知均匀色图。"
+    },
+    {
+      "gate": "display_budget",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "未提供规划卡(cards):集合预算门跳过。"
+    },
+    {
+      "gate": "panel_redundancy",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "未提供规划卡(cards):反冗余门跳过。"
+    }
+  ],
+  "summary": "figure 视觉诚实门:截 y 轴/双 y 轴伪相关(critical,本阶段重画→reroute manual)+ 把不显著当主图(critical,9→7 回炉发起)+ 误差棒缺失/jet-rainbow/集合超预算/反冗余(warn)→ 任一 critical → run_checkpoint --stage 9 exit 1;figure 是 9→7 回炉发起方。",
+  "fresh_evidence": true
+}

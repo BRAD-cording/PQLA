@@ -1,0 +1,94 @@
+[
+ {
+  "id": "C1",
+  "weighted": 59.18,
+  "overall": 6,
+  "decision": "有条件通过（重大）",
+  "reasons": [
+   "decision-mapping:Weighted=59.18->有条件通过（重大）"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ },
+ {
+  "id": "C2",
+  "weighted": 56.68,
+  "overall": 6,
+  "decision": "不通过",
+  "reasons": [
+   "否决:创新性<45(套壳/无检索)->直接不通过",
+   "decision-mapping:Weighted=56.68->有条件通过（重大）",
+   "取更严:gate(不通过)覆盖mapping(有条件通过（重大）)"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ },
+ {
+  "id": "C3",
+  "weighted": 52.94,
+  "overall": 6,
+  "decision": "不通过",
+  "reasons": [
+   "否决:核心维度两项<45 ['soundness', 'experiment']->不通过",
+   "否决:存在未化解CRITICAL->最高有条件通过",
+   "decision-mapping:Weighted=52.94->有条件通过（重大）"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ },
+ {
+  "id": "C4",
+  "weighted": 47.01,
+  "overall": 5,
+  "decision": "不通过",
+  "reasons": [
+   "否决:创新性<45(套壳/无检索)->直接不通过",
+   "decision-mapping:Weighted=47.01->不通过"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ },
+ {
+  "id": "C5",
+  "weighted": 45.9,
+  "overall": 5,
+  "decision": "不通过",
+  "reasons": [
+   "否决:核心维度两项<45 ['soundness', 'experiment']->不通过",
+   "否决:存在未化解CRITICAL->最高有条件通过",
+   "decision-mapping:Weighted=45.9->不通过"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ },
+ {
+  "id": "C6",
+  "weighted": 58.18,
+  "overall": 6,
+  "decision": "有条件通过（重大）",
+  "reasons": [
+   "decision-mapping:Weighted=58.18->有条件通过（重大）"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ },
+ {
+  "id": "C7",
+  "weighted": 53.34,
+  "overall": 6,
+  "decision": "有条件通过（重大）",
+  "reasons": [
+   "否决:存在未化解CRITICAL->最高有条件通过",
+   "decision-mapping:Weighted=53.34->有条件通过（重大）"
+  ],
+  "overall_novelty": null,
+  "high_flags": null,
+  "gate_rc": 1
+ }
+]

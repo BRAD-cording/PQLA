@@ -1,0 +1,38 @@
+{
+  "schema": "light.findings.v1",
+  "producer": "idea-critique",
+  "target": "?",
+  "verdict": "warn",
+  "gates": [
+    {
+      "gate": "collision",
+      "status": "warn",
+      "severity": "major",
+      "findings": [
+        {
+          "loc": "?",
+          "issue": "论断?无 HTTP 200 检索证据却标 novel——创新性维度应封顶并标 evidence-missing",
+          "fix": "补 delta/补检索交叉验证",
+          "rule": "EVIDENCE-MISSING"
+        }
+      ],
+      "note": "未判 same 撞车，但有增量/覆盖警示(overall=evidence-missing)。"
+    },
+    {
+      "gate": "fatal_flaw",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "未提供八维严审分(scores)：无创新否决门跳过(须先逐卡完整严审)。"
+    },
+    {
+      "gate": "anti_sycophancy",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "无反驳应答记录：反谄媚门跳过(单轮严审无须)。"
+    }
+  ],
+  "summary": "idea-critique critical 否决门：撞车(critical)+无创新(critical)+反谄媚(warn)；撞车/无创新一票否决 → run_checkpoint --stage 4 聚合 exit 1 → reroute 4→3。",
+  "fresh_evidence": true
+}

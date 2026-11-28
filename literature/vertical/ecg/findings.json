@@ -1,0 +1,39 @@
+{
+  "schema": "light.findings.v1",
+  "producer": "literature-search",
+  "target": "physiological time series ECG model compression quantization pruning",
+  "verdict": "warn",
+  "gates": [
+    {
+      "gate": "search_coverage",
+      "status": "warn",
+      "severity": "minor",
+      "findings": [
+        {
+          "loc": "query:physiological time series ECG model compression quantization pruning",
+          "issue": "实测覆盖源(HTTP200)=['OpenAlex', 'Crossref', 'DOAJ'];失败/降级源=none;未覆盖(无免费API)=CNKI/万方/维普;无DOI 0 条、无被引 0 条(标 unknown,不臆造)。",
+          "fix": "高利害方向加 --method 跨领域层、生医补 Europe PMC/PubMed、中文补 ISSN→OpenAlex;免key接口配额限不保证召全。",
+          "evidence": "per-source HTTP={'OpenAlex': 200, 'Crossref': 200, 'DOAJ': 200}",
+          "rule": "coverage.honest"
+        },
+        {
+          "loc": "corpus_year_distribution(n_known=31)",
+          "issue": "年代分布偏斜[recent_heavy]:近三年占 80%、≥8 年奠基作仅 0%(几近为零)→ 领域地图缺历史根:对头部种子跑 snowball.py --two-hop-direction backward 补奠基,或确认该方向是否确无更早源头。",
+          "fix": "按 advisory_hint 补检索(滚雪球补根 / cross_domain 嫁接);这是分布信号非缺陷,研究者据 RQ 定。",
+          "evidence": "recent_share=0.806, old_share=0.0",
+          "rule": "coverage.year_skew"
+        }
+      ],
+      "note": "覆盖度诚实门:按各源真实 HTTP 码标 covered/失败/unknown + 年代分布偏斜 advisory,不假装查全(warn 非阻断,绝不替用户判)。"
+    },
+    {
+      "gate": "idea_collision",
+      "status": "skip",
+      "severity": "info",
+      "findings": [],
+      "note": "未给 --idea 或无候选:跳过撞车检测。"
+    }
+  ],
+  "summary": "literature-search 信号门:覆盖度(warn)+撞车预警(warn);critical 撞车判决归 idea-critique。",
+  "fresh_evidence": true
+}

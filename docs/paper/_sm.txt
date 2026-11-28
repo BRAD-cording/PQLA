@@ -1,0 +1,46 @@
+n both directions, which is
+why we lead with check 1: in our initial ViT build the
+log named a missing dynamic range on a positional-
+embedding broadcast, but in the retrained model the
+same broadcast tensor does receive a scale and the en-
+gine is still FP32-sized.
+The same ratio also works as a positive control in the
+other direction: for the ViT, FP16 shrinks the engine to
+4
+Yibo Zhang et al.
+Item
+Setting
+Architectures
+ResNet-18 and ResNet-50 (first 3×3 conv, maxpool removed,
+adapted to 28×28); ViT: patch 4, dim 192, 6 layers, 3 heads,
+mean pooling
+Optimizer
+AdamW, lr 1e-3, weight decay 5e-2
+Schedule
+cosine, per step
+Batch size
+128
+Epochs
+30
+Seeds
+0, 1, 2 (workstation); seed 0 (edge)
+Early stopping / hyper-parameter search
+none
+Item
+Setting
+Export
+PyTorch →ONNX, opset 17, static batch 1 (batch sweep:
+1/8/32)
+Runtime
+TensorRT 10.16.1.11 (workstation, SM 8.9); TensorRT 10.3.0
+(Orin, SM 8.7)
+Precisions
+Workstation: FP32 / FP16 / INT8-PTQ
+(IInt8MinMaxCalibrator, val[:512]); edge: FP32 / FP16
+only
+Engine build
+Local to each device (engines are not portable across GPU
+architectures)
+Workspace
+1 GB (workstation); 256 MB (Orin, to fit the co-resident load)
+6.68 MB from 11.18 MB (ratio 0

@@ -1,0 +1,45 @@
+{
+  "schema": "light.findings.v1",
+  "producer": "paper-writing",
+  "target": "unnamed",
+  "verdict": "pass",
+  "gates": [
+    {
+      "gate": "claim_evidence",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "逐 claim 证据覆盖通过(binding=per-claim,claims=9);每条 claim 只使用自己的 evidence_claim_ids，未登记强断言也已扫描。"
+    },
+    {
+      "gate": "overclaim",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "已绑定 claim 的措辞未超过各自证据档；不使用全文最高档。"
+    },
+    {
+      "gate": "claim_traceability",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "claim 的 draft locator/source locator 齐全；run provenance 仍以真实上游工件为准。"
+    },
+    {
+      "gate": "result_card_guardrail",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "已消费 result-card decision/language/guardrail 摘要；guardrail/counter-metric 未在写作阶段丢失。"
+    },
+    {
+      "gate": "contribution_consistency",
+      "status": "pass",
+      "severity": "info",
+      "findings": [],
+      "note": "abstract/intro/conclusion 贡献句数字/强度/覆盖一致(章节 ['abstract', 'conclusion', 'introduction'])。"
+    }
+  ],
+  "summary": "paper-writing 写作门:claim 无证据(critical,诚信门→8→7)+ 过度宣称(warn,硬红线在 research-ethics)+ result-card/guardrail 交接(critical)+ 贡献三处一致(warn,跨材料归 C2)→ claim 无证据/guardrail 阻断 → run_checkpoint --stage 8 exit 1;本技能是 8→7/8→6 回炉发起方。",
+  "fresh_evidence": true
+}

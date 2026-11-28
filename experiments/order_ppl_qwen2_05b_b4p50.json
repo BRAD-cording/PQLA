@@ -1,0 +1,12 @@
+{
+ "model": "D:\\Harness\\pqqp-overlap\\.models\\models\\Qwen--Qwen2-0.5B-Instruct\\snapshots\\master",
+ "p": 0.5,
+ "bits": 4,
+ "tokens": 2048,
+ "ppl_dense": 15.849420997634803,
+ "ppl_prune_quant": 185.01452727173404,
+ "ppl_quant_prune": 35.07800974346078,
+ "A": 149.93651752827327,
+ "A_rel": 4.2743735640880915,
+ "layerwise_pred": 0.0024211910747453658
+}

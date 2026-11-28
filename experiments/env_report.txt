@@ -1,0 +1,19 @@
+=== 2026-11-25T16:50:01+00:00 ===
+--- python ---
+Python 3.9.23
+--- installing 71 pins (no fht) ---
+pip_exit=0
+--- verify ---
+TORCH 2.2.1+cu121
+CUDA_AVAIL True NDEV 2
+GPU0 NVIDIA GeForce RTX 4090 D 23.5 GiB cc8.9
+GPU1 NVIDIA GeForce RTX 4090 D 23.5 GiB cc8.9
+TRANSFORMERS 4.56.2 ACCEL 0.27.2 NUMPY 1.26.4
+MATMUL_OK True
+--- nvcc ---
+NO_NVCC
+--- ram ---
+               total        used        free      shared  buff/cache   available
+Mem:             125           6           3           0         117         119
+--- disk ---
+/dev/mapper/ubuntu--vg-ubuntu--lv  489G  408G   61G  88% /

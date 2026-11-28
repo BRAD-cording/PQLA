@@ -1,0 +1,402 @@
+{
+ "schema": "light.paper_claims.v1",
+ "project": "pqqp-overlap deployment audit",
+ "draft_path": "docs/paper/01-draft.md",
+ "draft_sha256": "e500d51e7a014077b11e1a2d58e1e4449dd5f319b13af25980526633acd8ba3f",
+ "venue": {
+  "name": "Journal of Real-Time Image Processing (JRTIP, Springer) - primary target",
+  "requirements_source": "https://link.springer.com/journal/11554/aims-and-scope (checked 2026-11-28); 12-page double-column limit",
+  "checked_at": "2026-11-28"
+ },
+ "source_artifacts": [
+  {
+   "artifact_id": "ev-e-C1",
+   "path": "experiments/post/tables.md",
+   "role": "statistical_evidence",
+   "sha256": "456cf03ff0f5f0933e74c235cf0af17101602aaab09783f01015372c6b64c679",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C2",
+   "path": "experiments/post/tables.md",
+   "role": "statistical_evidence",
+   "sha256": "456cf03ff0f5f0933e74c235cf0af17101602aaab09783f01015372c6b64c679",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C3",
+   "path": "experiments/post/stats_sweep30n.md",
+   "role": "statistical_evidence",
+   "sha256": "c2bfd2bfef2699bdb86fe76485a5a3883ec1a4de7118672ff62456f677f649b5",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C4",
+   "path": "experiments/post/repeat.md",
+   "role": "statistical_evidence",
+   "sha256": "a5b1fd62f554dbecf1c84d970fc703f0b42b79988512cdedadcc67c4b6944a49",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C5",
+   "path": "experiments/post/tables.md",
+   "role": "statistical_evidence",
+   "sha256": "456cf03ff0f5f0933e74c235cf0af17101602aaab09783f01015372c6b64c679",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C6",
+   "path": "experiments/post/tables.md",
+   "role": "statistical_evidence",
+   "sha256": "456cf03ff0f5f0933e74c235cf0af17101602aaab09783f01015372c6b64c679",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C7",
+   "path": "experiments/post/norm_compare.md",
+   "role": "statistical_evidence",
+   "sha256": "28795cf9db6da6457bfce524dcc549423c25ed471e6d31033ba54379f6c7d199",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C8",
+   "path": "experiments/post/tables.md",
+   "role": "statistical_evidence",
+   "sha256": "456cf03ff0f5f0933e74c235cf0af17101602aaab09783f01015372c6b64c679",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C9",
+   "path": "experiments/post/batch_noop.md",
+   "role": "statistical_evidence",
+   "sha256": "277a7940d2b51dcc907ccd7344139f3e5d99b3ba6dbf84f5137a945320000ba9",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  }
+ ],
+ "claims": [
+  {
+   "claim_id": "C1",
+   "text": "FP16 is a large and tightly bounded gain for all three architectures, and the ordering\nResNet-18 > ResNet-50 > ViT is stable across seeds and datasets.",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C1"
+   ],
+   "source_locators": [
+    "experiments/post/tables.md#sha256:456cf03ff0f5"
+   ],
+   "result_card": {
+    "claim_id": "C1",
+    "locator": "docs/paper/cards/C1.json",
+    "sha256": "8b5ca5a8fbcb7dfed0921f99b528eed2e9308f3753e5b107ff75136fb0b570a2",
+    "decision": "CLAIM_READY",
+    "language_strength": "DEMONSTRATES",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C2",
+   "text": "The pattern is exhaustive over our grid (Fig. 2): **6 of 6** CNN cells quantize (0.16–0.21), and **3 of 3** ViT cells do\nnot (ratio 1.00).",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C2"
+   ],
+   "source_locators": [
+    "experiments/post/tables.md#sha256:456cf03ff0f5"
+   ],
+   "result_card": {
+    "claim_id": "C2",
+    "locator": "docs/paper/cards/C2.json",
+    "sha256": "c96bd223462b7718635415d30b98a624f012f678b3e09730a4037d019ff4f3ed",
+    "decision": "CLAIM_READY",
+    "language_strength": "DEMONSTRATES",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C3",
+   "text": "**BH-FDR: 0 of 18 comparisons survived correction** (smallest q = 0.403, TissueMNIST; its uncorrected p = 0.0375 and 0.0448, the only cells below 0.05 before correction).",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "NULL_RESULT",
+   "evidence_claim_ids": [
+    "e-C3"
+   ],
+   "source_locators": [
+    "experiments/post/stats_sweep30n.md#sha256:c2bfd2bfef26"
+   ],
+   "result_card": {
+    "claim_id": "C3",
+    "locator": "docs/paper/cards/C3.json",
+    "sha256": "d9462fd005522ce434f894d2bd341b047f0436bb5eab81f90d89e4b792557531",
+    "decision": "CLAIM_READY",
+    "language_strength": "NO_SIGNIFICANT_DIFFERENCE",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C4",
+   "text": "Mean coefficient of\nvariation across configurations is **1.0%** (max 3.1%, PathMNIST ResNet-18 FP32).",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C4"
+   ],
+   "source_locators": [
+    "experiments/post/repeat.md#sha256:a5b1fd62f554"
+   ],
+   "result_card": {
+    "claim_id": "C4",
+    "locator": "docs/paper/cards/C4.json",
+    "sha256": "6aa70a44fb082ef2e7db558707fab5a28c3031e70e8854ad591de328e8fc18a2",
+    "decision": "CLAIM_READY",
+    "language_strength": "DEMONSTRATES",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C5",
+   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end latency.",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C5"
+   ],
+   "source_locators": [
+    "experiments/post/tables.md#sha256:456cf03ff0f5"
+   ],
+   "result_card": {
+    "claim_id": "C5",
+    "locator": "docs/paper/cards/C5.json",
+    "sha256": "e4c6fe1dcdb34d5e867bc04e2ff3141d27bf223743856827a1ab2c965da55507",
+    "decision": "CLAIM_READY",
+    "language_strength": "SHOWS",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C6",
+   "text": "For the CNNs the sparse tactic is visible in the INFO log but buys 1–3%, and accuracy collapses without\nretraining.",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C6"
+   ],
+   "source_locators": [
+    "experiments/post/tables.md#sha256:456cf03ff0f5"
+   ],
+   "result_card": {
+    "claim_id": "C6",
+    "locator": "docs/paper/cards/C6.json",
+    "sha256": "214dfcfef71655845d4e24e9170b3725a37f34feda149bbc0e2827bbb1596f1d",
+    "decision": "CLAIM_READY",
+    "language_strength": "SHOWS",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C7",
+   "text": "across all 81 paired configurations, correcting it raised test accuracy by\n**+1.16 pp** (95% CI [+0.34, +1.98]; paired *t*; p = 0.0064).",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C7"
+   ],
+   "source_locators": [
+    "experiments/post/norm_compare.md#sha256:28795cf9db6d"
+   ],
+   "result_card": {
+    "claim_id": "C7",
+    "locator": "docs/paper/cards/C7.json",
+    "sha256": "a682f3dcaaf9a9aea6951cf701bd74f5e661c45e5c2c090b7ce5d2ff620892c7",
+    "decision": "CLAIM_READY",
+    "language_strength": "DEMONSTRATES",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C8",
+   "text": "The end-to-end speedup is 1.58×, i.e. preprocessing does not\nconsume the FP16 gain.",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C8"
+   ],
+   "source_locators": [
+    "experiments/post/tables.md#sha256:456cf03ff0f5"
+   ],
+   "result_card": {
+    "claim_id": "C8",
+    "locator": "docs/paper/cards/C8.json",
+    "sha256": "22fdd892bc75f14f299878c4b3aaaea04ddbfdfe6185a4821e860c9739d473b6",
+    "decision": "CLAIM_READY",
+    "language_strength": "SHOWS",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C9",
+   "text": "for every vision transformer we built it does not quantize at all - engine size is unchanged across eight topologies and three standard timm models, layer-by-layer inspection finds no INT8 tensors, and the pattern reproduces on two TensorRT versions and three devices.",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C9"
+   ],
+   "source_locators": [
+    "experiments/post/batch_noop.md#sha256:277a7940d2b5"
+   ],
+   "result_card": {
+    "claim_id": "C9",
+    "locator": "docs/paper/cards/C9.json",
+    "sha256": "924dc5c554c1cb52d10537f996de8f2cb980aafda4887ab463becccc8f4fb25c",
+    "decision": "CLAIM_READY",
+    "language_strength": "DEMONSTRATES",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  }
+ ]
+}

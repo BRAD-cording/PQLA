@@ -1,0 +1,55 @@
+{
+ "id": "C2",
+ "idea": "块内最大元存活率 ρ：disjointness 违反为何无害的定量解释（ρ=1.0000/0.9990/1.0000）",
+ "scores": {
+  "originality": 40,
+  "soundness": 75,
+  "data": 68,
+  "experiment": 60,
+  "contribution": 40,
+  "delta": 35,
+  "feasibility": 98,
+  "impact": 40
+ },
+ "most_similar": [
+  {
+   "doi": "10.48550/arxiv.2405.20935",
+   "work": "Harma 2025",
+   "target_equivalent": false,
+   "stance": "supporting",
+   "delta": "Harma 把 'max 存活' 当前提；本条把它变成可观测量——属其前提的实证补充，非新机制"
+  },
+  {
+   "doi": "10.48550/arxiv.2603.18426",
+   "work": "PQQP",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "其称干扰项与量化强度无关；本条给该项的上界并说明它可忽略"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/M1_RESULTS.md",
+  "experiments/rho_hessian_qwen2_05b_p50.json"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 40,
+ "unresolved_critical": false,
+ "top3_rejections": [
+  {
+   "reason": "只是验证了 Harma 的假设，增量",
+   "rebuttable": false,
+   "rebuttal": "承认是增量；无新机制"
+  },
+  {
+   "reason": "模型太小、语料非标准",
+   "rebuttable": true,
+   "rebuttal": "可换 LLaMA-2-7B + wikitext 重测"
+  },
+  {
+   "reason": "ρ≈1 是显然的（max 是 outlier）",
+   "rebuttable": false,
+   "rebuttal": "确实接近显然——这正是其贡献上限"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

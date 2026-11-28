@@ -1,0 +1,50 @@
+{
+ "onnx": "models30n/bloodmnist_vit_s0_i28_e30_tn_dense.onnx",
+ "trt": "10.3.0",
+ "n_classes": 8,
+ "test_n": 1000,
+ "results": {
+  "fp32": {
+   "bytes": 11217852,
+   "build_s": 3.98,
+   "p50_ms": 1.9922879934310913,
+   "p95_ms": 2.871995282173157,
+   "p99_ms": 2.892063269615173,
+   "mean_ms": 1.92999167740345,
+   "fps": 518.1369493496306,
+   "acc": 0.933,
+   "n": 1000,
+   "power": {
+    "power_mw_mean": 9207.248275862068,
+    "power_mw_max": 9334.0,
+    "temp_c_mean": 58.36100000000001,
+    "temp_c_max": 59.187,
+    "gr3d_pct_mean": 72.37931034482759,
+    "samples": 145,
+    "sustained_infers": 27153,
+    "sustained_ips": 905.1
+   }
+  },
+  "fp16": {
+   "bytes": 6399236,
+   "build_s": 37.25,
+   "p50_ms": 1.709439992904663,
+   "p95_ms": 1.763142365217209,
+   "p99_ms": 1.900497281551361,
+   "mean_ms": 1.7087631976604463,
+   "fps": 585.2185963328039,
+   "acc": 0.933,
+   "n": 1000,
+   "power": {
+    "power_mw_mean": 6696.441379310345,
+    "power_mw_max": 7028.0,
+    "temp_c_mean": 57.35118620689656,
+    "temp_c_max": 57.75,
+    "gr3d_pct_mean": 68.46206896551725,
+    "samples": 145,
+    "sustained_infers": 28756,
+    "sustained_ips": 958.5333333333333
+   }
+  }
+ }
+}

@@ -1,0 +1,48 @@
+{
+ "id": "C7",
+ "idea": "把因果中介分析搬进压缩：A 的通道归因（NDE/NIE）",
+ "scores": {
+  "originality": 68,
+  "soundness": 45,
+  "data": 55,
+  "experiment": 40,
+  "contribution": 56,
+  "delta": 55,
+  "feasibility": 42,
+  "impact": 62
+ },
+ "most_similar": [
+  {
+   "doi": "10.48550/arxiv.2603.18426",
+   "work": "PQQP",
+   "target_equivalent": false,
+   "stance": "contrasting",
+   "delta": "其 Assumption 1 假设层间独立且误差-性能线性；本条用中介分析检验而非假设"
+  }
+ ],
+ "evidence_sources": [
+  "experiments/M2_M3_RESULTS.md",
+  "experiments/M1_RESULTS.md"
+ ],
+ "rebuttals": [],
+ "declared_novelty": 62,
+ "unresolved_critical": true,
+ "top3_rejections": [
+  {
+   "reason": "中介分析的序贯可忽略性在非线性网络中不成立",
+   "rebuttable": true,
+   "rebuttal": "可用干预式定义（不依赖可忽略性）"
+  },
+  {
+   "reason": "通道无法独立操纵（固定尺度必然改变掩码）",
+   "rebuttable": false,
+   "rebuttal": "识别假设可能不可满足——这是本条的 kill criterion"
+  },
+  {
+   "reason": "方法迁移无机制 delta，属套用",
+   "rebuttable": true,
+   "rebuttal": "机制 delta 在于把代数分解升级为可识别因果量"
+  }
+ ],
+ "direction": "joint model compression: compression order, pruning-quantization interference"
+}

@@ -1,0 +1,50 @@
+{
+  "project": "Joint compression interaction audit for multimodal remote sensing (SAR x optical)",
+  "matrix_file": "experiments/experiment_matrix.md",
+  "hypotheses": [
+    {
+      "id": "H1",
+      "statement": "顺序优势 A 在 SAR 分支与光学分支上符号或量级不同",
+      "falsifier": ">=5 个配置上两分支 A 同号且 abs(A_sar - A_opt) < 0.5pp"
+    },
+    {
+      "id": "H2",
+      "statement": "模态统计量 (rho, z) 可预测分支级顺序优势 A",
+      "falsifier": "留出配置 Spearman(预测 A, 实测 A) < 0.3"
+    },
+    {
+      "id": "H3",
+      "statement": "模态感知混合序在等压缩预算下优于任一单一序",
+      "falsifier": "5 个配置中 >=4 个的 ΔF1 95% CI 含 0"
+    }
+  ],
+  "baselines": [
+    {
+      "name": "P->Q single order",
+      "fairness": "same split, same calibration set, same 8-config hyperparameter grid, same 5 seeds"
+    },
+    {
+      "name": "Q->P single order",
+      "fairness": "same split, same calibration set, same 8-config hyperparameter grid, same 5 seeds"
+    },
+    {
+      "name": "uncompressed upper bound",
+      "fairness": "same training budget and same data split"
+    },
+    {
+      "name": "single-operator (prune-only / quant-only)",
+      "fairness": "equal final compression ratio, same tuning budget"
+    }
+  ],
+  "comparisons": {
+    "family_size": 7,
+    "correction": "bh",
+    "sesoi_pp": 0.5
+  },
+  "notes": {
+    "independent_unit": "patch (>=3000 per class in eval subset)",
+    "seeds_role": "5 seeds estimate algorithmic variance only; deliberately NOT supplied as n_seeds because seeds are not independent units",
+    "power_method": "patch-level bootstrap CI (1000 resamples); closed-form two-sample power is not applicable to patch-level macro-F1",
+    "why_no_n_seeds": "per research-plan skill: n_seeds must be omitted unless seed-level runs are the estimand's independent unit"
+  }
+}

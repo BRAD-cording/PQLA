@@ -1,0 +1,124 @@
+{
+  "schema": "light.findings.v1",
+  "producer": "idea-generation",
+  "target": "joint model compression order",
+  "verdict": "warn",
+  "gates": [
+    {
+      "gate": "idea_collision",
+      "status": "warn",
+      "severity": "major",
+      "findings": [
+        {
+          "loc": "C1→10.36227/techrxiv.176761848.82072851/v1",
+          "issue": "候选「C1」最像前作:「Model Compression with Keras Pruning and Post-Training Quantization」(2026) 语义相似=0.005",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        },
+        {
+          "loc": "C2→10.48550/arxiv.2507.14171",
+          "issue": "候选「C2」最像前作:「IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning」(2025) 语义相似=0.025",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        },
+        {
+          "loc": "C3→10.48550/arxiv.2507.14171",
+          "issue": "候选「C3」最像前作:「IPPRO: Importance-based Pruning with PRojective Offset for Magnitude-indifferent Structural Pruning」(2025) 语义相似=0.015",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        },
+        {
+          "loc": "C4→10.2139/ssrn.7508159",
+          "issue": "候选「C4」最像前作:「When Does Model Compression Pay Off on a CPU? A Controlled Study of Quantization, Pruning and Distil」(2026) 语义相似=0.007",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        },
+        {
+          "loc": "C5→10.36227/techrxiv.176761848.82072851/v1",
+          "issue": "候选「C5」最像前作:「Model Compression with Keras Pruning and Post-Training Quantization」(2026) 语义相似=0.001",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        },
+        {
+          "loc": "C6→10.36227/techrxiv.176761848.82072851/v1",
+          "issue": "候选「C6」最像前作:「Model Compression with Keras Pruning and Post-Training Quantization」(2026) 语义相似=0.004",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        },
+        {
+          "loc": "C7→10.1051/itmconf/20269103007",
+          "issue": "候选「C7」最像前作:「Evaluating Structured Pruning and Quantization Strategies for Edge-Efficient Traffic Object Detectio」(2026) 语义相似=0.026",
+          "fix": "提出时即带'最像前作+delta':沿 application_domain/purpose/mechanism/evaluation 拆;撞车一票否决判决归 idea-critique,本门只预警。",
+          "evidence": "sim_mode=offline; facet 槽位见 collision.per_idea",
+          "rule": "collision.semantic_sim"
+        }
+      ],
+      "note": "撞车前置自查(warn):每候选的最像前作+facet 槽位喂 idea-critique;novel 判决归下游,本门不阻断。"
+    },
+    {
+      "gate": "pseudo_diversity",
+      "status": "warn",
+      "severity": "major",
+      "findings": [
+        {
+          "loc": "C2↔C3",
+          "issue": "疑似换皮变体对:C2 ↔ C3 相似度=0.1185 ≥ 批内阈值=0.0961",
+          "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+          "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+          "rule": "diversity.semantic_sim"
+        },
+        {
+          "loc": "C1↔C6",
+          "issue": "疑似换皮变体对:C1 ↔ C6 相似度=0.1154 ≥ 批内阈值=0.0961",
+          "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+          "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+          "rule": "diversity.semantic_sim"
+        },
+        {
+          "loc": "C4↔C6",
+          "issue": "疑似换皮变体对:C4 ↔ C6 相似度=0.1052 ≥ 批内阈值=0.0961",
+          "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+          "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+          "rule": "diversity.semantic_sim"
+        },
+        {
+          "loc": "C1↔C7",
+          "issue": "疑似换皮变体对:C1 ↔ C7 相似度=0.1015 ≥ 批内阈值=0.0961",
+          "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+          "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+          "rule": "diversity.semantic_sim"
+        },
+        {
+          "loc": "C1↔C5",
+          "issue": "疑似换皮变体对:C1 ↔ C5 相似度=0.0965 ≥ 批内阈值=0.0961",
+          "fix": "合并为一条或回 provocation_gen 重发散——别拿同一 idea 的变体凑数(伪多样)。",
+          "evidence": "mode=semantic_sim-offline; mean=0.0721 std=0.0239",
+          "rule": "diversity.semantic_sim"
+        }
+      ],
+      "note": "防伪多样(warn):semantic_sim 标'疑似变体对';提示人工合并,不自动删,不阻断。"
+    },
+    {
+      "gate": "frame_lock",
+      "status": "warn",
+      "severity": "minor",
+      "findings": [
+        {
+          "loc": "divergence",
+          "issue": "原始候选仅 7 条 < 建议值 15；数量不单独阻断，检查机制谱系与判别实验",
+          "fix": "补其余角度均衡发散。",
+          "rule": "frame_lock.coverage"
+        }
+      ],
+      "note": "反 frame-lock(warn):某角度0/总量不足=发散面窄;非阻断,只提示回去补激发算子。"
+    }
+  ],
+  "summary": "idea-generation 自查门:撞车前置自查(warn)+防伪多样(warn)+反 frame-lock(warn);critical 撞车/无创新一票否决归 idea-critique(stage 4)。",
+  "fresh_evidence": true
+}

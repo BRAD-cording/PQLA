@@ -1,0 +1,168 @@
+{
+ "direction": "joint model compression: compression order, pruning-quantization interference",
+ "note": "scores 依据本仓库实测证据（M1/M2/M3 + S0）；八维为经验权重（score_aggregate 默认），不是会议官方权重。",
+ "critique": [
+  {
+   "id": "C1",
+   "idea": "顺序效应的失效边界：量化零值坍缩判据（z>z* 时顺序优势不可检测）",
+   "scores": {"originality": 55, "soundness": 62, "data": 68, "experiment": 52,
+              "contribution": 50, "delta": 52, "feasibility": 92, "impact": 52},
+   "most_similar": [
+    {"doi": "10.48550/arxiv.2603.18426", "work": "PQQP (ICLR 2026)",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "PQQP 的 D.6 把反例笼统归为'性能崩塌'；本条给出机制判据（量化零值率 z）而非现象描述"},
+    {"doi": "10.48550/arxiv.2405.20935", "work": "Harma 2025",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "Harma 的前提是 max 存活；本条讨论低比特下剪枝退化为冗余，属其前提之外的 regime"}
+   ],
+   "evidence_sources": ["experiments/M2_M3_RESULTS.md#M2", "experiments/synthetic/RESULTS.md"],
+   "rebuttals": [],
+   "declared_novelty": 55,
+   "unresolved_critical": false,
+   "top3_rejections": [
+    {"reason": "机制可能只是 b=2 不可用区间的伪影", "rebuttable": true,
+     "rebuttal": "在 A>0 的可用区间构造高 z 样本即可分辨——需补实验"},
+    {"reason": "z 是量化器已知统计量，判据属平凡", "rebuttable": true,
+     "rebuttal": "此前无人把 z 与顺序效应联系；但'联系'本身仍需理论化"},
+    {"reason": "只在一个模型一个 p 上观测", "rebuttable": false,
+     "rebuttal": "尚无跨模型证据，本轮不可解"}
+   ]
+  },
+  {
+   "id": "C2",
+   "idea": "块内最大元存活率 ρ：disjointness 违反为何无害的定量解释（ρ=1.0000/0.9990/1.0000）",
+   "scores": {"originality": 40, "soundness": 75, "data": 68, "experiment": 60,
+              "contribution": 40, "delta": 35, "feasibility": 98, "impact": 40},
+   "most_similar": [
+    {"doi": "10.48550/arxiv.2405.20935", "work": "Harma 2025",
+     "target_equivalent": false, "stance": "supporting",
+     "delta": "Harma 把 'max 存活' 当前提；本条把它变成可观测量——属其前提的实证补充，非新机制"},
+    {"doi": "10.48550/arxiv.2603.18426", "work": "PQQP",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "其称干扰项与量化强度无关；本条给该项的上界并说明它可忽略"}
+   ],
+   "evidence_sources": ["experiments/M1_RESULTS.md", "experiments/rho_hessian_qwen2_05b_p50.json"],
+   "rebuttals": [],
+   "declared_novelty": 40,
+   "unresolved_critical": false,
+   "top3_rejections": [
+    {"reason": "只是验证了 Harma 的假设，增量", "rebuttable": false, "rebuttal": "承认是增量；无新机制"},
+    {"reason": "模型太小、语料非标准", "rebuttable": true, "rebuttal": "可换 LLaMA-2-7B + wikitext 重测"},
+    {"reason": "ρ≈1 是显然的（max 是 outlier）", "rebuttable": false, "rebuttal": "确实接近显然——这正是其贡献上限"}
+   ]
+  },
+  {
+   "id": "C3",
+   "idea": "让剪枝主动瞄准块内最大元：以缩小量化尺度为目标的联合剪枝（U 形最优 τ*）",
+   "scores": {"originality": 70, "soundness": 42, "data": 55, "experiment": 38,
+              "contribution": 58, "delta": 52, "feasibility": 42, "impact": 62},
+   "most_similar": [
+    {"doi": "unknown", "work": "OWQ / SqueezeLLM 类 outlier-aware 量化",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "它们保留 outlier 保护量化；本条反向，为量化牺牲 outlier——目标函数相反"},
+    {"doi": "10.48550/arxiv.2405.20935", "work": "Harma 2025",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "其把 max 存活当既定事实；本条把它当可优化变量"}
+   ],
+   "evidence_sources": ["experiments/synthetic/RESULTS.md#MODE-A"],
+   "rebuttals": [],
+   "declared_novelty": 70,
+   "unresolved_critical": true,
+   "top3_rejections": [
+    {"reason": "剪掉大权重的直接误差可能永远压过尺度收益，τ*=0", "rebuttable": true,
+     "rebuttal": "正是本条的判别实验；若成立则退回 OWQ 结论"},
+    {"reason": "outlier-aware 量化文献已覆盖该权衡", "rebuttable": false,
+     "rebuttal": "需先检索确认 OWQ 是否已讨论'剪除 outlier'；当前未证否"},
+    {"reason": "只有合成证据，无模型级 U 形", "rebuttable": true,
+     "rebuttal": "可在 0.5B 上扫 τ 验证"}
+   ]
+  },
+  {
+   "id": "C4",
+   "idea": "联合压缩顺序的小模型复现基准与开源管线",
+   "scores": {"originality": 22, "soundness": 70, "data": 60, "experiment": 60,
+              "contribution": 25, "delta": 20, "feasibility": 98, "impact": 25},
+   "most_similar": [
+    {"doi": "10.48550/arxiv.2603.18426", "work": "PQQP",
+     "target_equivalent": true, "stance": "supporting",
+     "delta": "同目标、同结论，仅降低算力门槛——属工程增量"}
+   ],
+   "evidence_sources": ["experiments/M2_M3_RESULTS.md#M3"],
+   "rebuttals": [],
+   "declared_novelty": 22,
+   "unresolved_critical": false,
+   "top3_rejections": [
+    {"reason": "纯工程增量，无新知识", "rebuttable": false, "rebuttal": "承认"},
+    {"reason": "无校准/补偿，不构成有效复现", "rebuttable": true, "rebuttal": "可补校准"},
+    {"reason": "与 PQQP 仓库功能重叠", "rebuttable": false, "rebuttal": "重叠明显"}
+   ]
+  },
+  {
+   "id": "C5",
+   "idea": "顺序决策的免训练预测器：从单次前向统计预测 A 的符号",
+   "scores": {"originality": 52, "soundness": 35, "data": 50, "experiment": 35,
+              "contribution": 45, "delta": 45, "feasibility": 65, "impact": 55},
+   "most_similar": [
+    {"doi": "10.48550/arxiv.2603.18426", "work": "PQQP",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "其要跑两种顺序才得 A；本条试图免跑"}
+   ],
+   "evidence_sources": ["experiments/M2_M3_RESULTS.md#M2"],
+   "rebuttals": [],
+   "declared_novelty": 52,
+   "unresolved_critical": true,
+   "top3_rejections": [
+    {"reason": "单变量 flip 已实测失败（−0.07）", "rebuttable": false, "rebuttal": "已知失败"},
+    {"reason": "A 可能由层间传播决定，单层统计量不足", "rebuttable": true,
+     "rebuttal": "需多变量 + 留出验证"},
+    {"reason": "免跑预测器的实用价值未证", "rebuttable": true, "rebuttal": "可测加速比"}
+   ]
+  },
+  {
+   "id": "C6",
+   "idea": "联合压缩顺序的反例搜索：A<0 是否存在且可复现",
+   "scores": {"originality": 55, "soundness": 62, "data": 65, "experiment": 62,
+              "contribution": 52, "delta": 45, "feasibility": 68, "impact": 52},
+   "most_similar": [
+    {"doi": "10.48550/arxiv.2603.18426", "work": "PQQP",
+     "target_equivalent": true, "stance": "contrasting",
+     "delta": "同问题（顺序是否有普遍优势），本条做系统反例搜索与功效分析"},
+    {"doi": "10.48550/arxiv.2405.20935", "work": "Harma 2025",
+     "target_equivalent": true, "stance": "contrasting",
+     "delta": "Harma 断言恒定顺序；本条用同一网格裁决两篇的分歧"}
+   ],
+   "evidence_sources": ["experiments/M2_M3_RESULTS.md#M3"],
+   "rebuttals": [],
+   "declared_novelty": 50,
+   "unresolved_critical": false,
+   "top3_rejections": [
+    {"reason": "空结果（无反例）不可发表", "rebuttable": true, "rebuttal": "带功效分析的空结果仍有价值，但需预注册"},
+    {"reason": "与 PQQP 同问题，属其扩展", "rebuttable": false, "rebuttal": "确实贴身，TMLR 扩展版红线风险"},
+    {"reason": "网格覆盖不足以支撑普适结论", "rebuttable": true, "rebuttal": "可报告边界而非普适"}
+   ]
+  },
+  {
+   "id": "C7",
+   "idea": "把因果中介分析搬进压缩：A 的通道归因（NDE/NIE）",
+   "scores": {"originality": 68, "soundness": 45, "data": 55, "experiment": 40,
+              "contribution": 56, "delta": 55, "feasibility": 42, "impact": 62},
+   "most_similar": [
+    {"doi": "10.48550/arxiv.2603.18426", "work": "PQQP",
+     "target_equivalent": false, "stance": "contrasting",
+     "delta": "其 Assumption 1 假设层间独立且误差-性能线性；本条用中介分析检验而非假设"}
+   ],
+   "evidence_sources": ["experiments/M2_M3_RESULTS.md", "experiments/M1_RESULTS.md"],
+   "rebuttals": [],
+   "declared_novelty": 62,
+   "unresolved_critical": true,
+   "top3_rejections": [
+    {"reason": "中介分析的序贯可忽略性在非线性网络中不成立", "rebuttable": true,
+     "rebuttal": "可用干预式定义（不依赖可忽略性）"},
+    {"reason": "通道无法独立操纵（固定尺度必然改变掩码）", "rebuttable": false,
+     "rebuttal": "识别假设可能不可满足——这是本条的 kill criterion"},
+    {"reason": "方法迁移无机制 delta，属套用", "rebuttable": true,
+     "rebuttal": "机制 delta 在于把代数分解升级为可识别因果量"}
+   ]
+  }
+ ]
+}

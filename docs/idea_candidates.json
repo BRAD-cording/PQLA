@@ -1,0 +1,148 @@
+[
+ {
+  "id": "C1",
+  "title": "顺序效应的失效边界：量化零值坍缩判据",
+  "claim": "当对称分组量化把绝大多数小权重压成 0 时（我们实测 b=2、p=0.5 时 flip=0.499 而 Δ 精确为 0），剪枝退化为冗余操作，压缩顺序效应消失；零值率 z 是可计算的失效判据，z>z* 时 PQQP 的顺序优势不可检测。",
+  "angle": "theory-gap",
+  "impact": 62,
+  "effort": 30,
+  "novelty": 58,
+  "feasibility": 95,
+  "evidence_own": ["M2: bits=2 时 Δ=0.000e+00，flip=0.4989", "M3: b=2 未测模型级，b=4/8 有 A>0"],
+  "nearest_prior": [
+   {"work": "PQQP (arXiv:2603.18426)", "delta": "其 D.6 只说'性能崩塌'，未给出顺序无关的机制判据"},
+   {"work": "Harma 2025 (arXiv:2405.20935)", "delta": "其定理前提是 max 存活，未讨论低比特零值坍缩"}
+  ],
+  "why_not_plain_combination": "不是把两个已知现象拼起来：z 是量化器与权重分布的联合统计量，此前无人把它当作顺序效应的开关。",
+  "non_additive_prediction": "预测 z 与 |A| 呈阈值关系而非线性；跨过 z* 后 A 断崖式归零，而非缓慢衰减。",
+  "competing_explanation": "Δ=0 可能只是因为 b=2 时两种顺序都在不可用区间（PPL 爆炸），而非机制性归零。需在 A>0 的可用区间内构造高 z 样本。",
+  "discriminating_test": "固定 p，扫描 b 使 z 从 0.1 到 0.9，测 A 与 z 的关系；若 A 对 z 阈值敏感而对该区间 PPL 不敏感，则机制成立。",
+  "kill_criterion": "若 A 与 z 无阈值关系（|Spearman|<0.3）或 A 在 z 高时仍显著，则本条死。",
+  "boundary": "仅对称分组量化；非对称/学习型量化器的零值率语义不同。"
+ },
+ {
+  "id": "C2",
+  "title": "块内最大元存活率 ρ：disjointness 违反为何无害的定量解释",
+  "claim": "两个既有理论的承重前提是'块内最大元存活'；我们在真实权重上测得 magnitude ρ=1.0000、Wanda ρ=0.9990，说明尺度通道结构性关闭，这解释了为何 PQQP 在违反 disjoint selectivity 的实验设置下仍观测到单调性。",
+  "angle": "problem-reframe",
+  "impact": 48,
+  "effort": 20,
+  "novelty": 42,
+  "feasibility": 100,
+  "evidence_own": ["M1a: TinyLlama magnitude ρ=1.0000, 0% 组失最大元", "M1b: Qwen2-0.5B Wanda ρ=0.9990, 0.5% 组失最大元"],
+  "nearest_prior": [
+   {"work": "Harma 2025", "delta": "其把 'max 存活' 当前提使用但不测量；我们把它变成可观测量与诊断指标"},
+   {"work": "PQQP", "delta": "其声称干扰项与量化强度无关；我们证明该项被 ρ 压制到可忽略"}
+  ],
+  "why_not_plain_combination": "不是复述 Harma：Harma 证明'若 max 存活则无额外误差'，我们测量 max 存活率并说明它是结论成立的实际原因。",
+  "non_additive_prediction": "预测 ρ 随组大小 g 单调上升（max 统计量效应）：g=32→0.88, 128→0.93, 512→0.94（合成已验）；真实模型上应同向。",
+  "competing_explanation": "ρ≈1 可能只是因为剪枝比 p=0.5 不够大；p→0.9 时 ρ 应显著下降。",
+  "discriminating_test": "扫 p ∈ {0.5,0.7,0.9} 与 g ∈ {32,128,512}，看 ρ 是否按 max 统计量预测的方向变化。",
+  "kill_criterion": "若 p=0.9 时 ρ 仍 >0.99，则尺度通道在所有实用区间关闭，本条的'解释'价值转为纯负结果。",
+  "boundary": "仅 0.5B/1.1B 小模型；大模型尾部更厚可能不同。"
+ },
+ {
+  "id": "C3",
+  "title": "让剪枝主动瞄准块内最大元：以缩小量化尺度为目标的联合剪枝",
+  "claim": "既然 max 存活会撑大量化尺度、放大保留元素的量化误差，那么刻意剪掉部分块内最大元可换取更细的量化分辨率；存在使总误差最小的'反直觉剪枝目标'，与 magnitude 剪枝方向相反。",
+  "angle": "combination",
+  "impact": 78,
+  "effort": 65,
+  "novelty": 70,
+  "feasibility": 55,
+  "evidence_own": ["S0: Δ_scale ∝ (1−ρ²)·4^−b，ρ<1 时量化误差下降", "M1: ρ=1 时该项为 0 → 存在未开发的下降空间"],
+  "nearest_prior": [
+   {"work": "OWQ / SqueezeLLM 类 outlier-aware 量化", "delta": "它们保留 outlier 以保护量化；我们反向：为量化牺牲 outlier，目标函数不同"},
+   {"work": "Harma 2025 / PQQP", "delta": "两篇都把 max 存活当作既定事实，未把它当可优化变量"}
+  ],
+  "why_not_plain_combination": "机制 delta 明确：把'剪枝掩码'从保精度工具变成'量化尺度调节器'，目标函数改为联合误差而非重建误差。",
+  "non_additive_prediction": "预测存在非零最优 outlier 剪除比例 τ*，τ*=0 与 τ*=1 都更差，呈 U 形；且 τ* 随 b 降低而增大。",
+  "competing_explanation": "剪掉大权重造成的直接误差可能永远大于量化尺度收益，使 τ*=0（即 OWQ 的结论）。",
+  "discriminating_test": "固定总压缩率，扫 τ，测模型级 PPL；若 U 形存在且 τ*>0，则成立。",
+  "kill_criterion": "若 τ 单调变差（无内点最优），则本条死，回到 OWQ 结论。",
+  "boundary": "仅在低比特（b≤4）与小组（g≤128）可能有空间；高比特下 4^−b 使收益消失。"
+ },
+ {
+  "id": "C4",
+  "title": "联合压缩顺序的小模型复现基准与开源管线",
+  "claim": "在 0.5B–1.1B 上提供可复现的顺序对比管线（CPU 可跑），复现 A>0 的方向并公开脚本，作为后续理论工作的低成本试验台。",
+  "angle": "efficiency",
+  "impact": 30,
+  "effort": 15,
+  "novelty": 20,
+  "feasibility": 100,
+  "evidence_own": ["M3: 5/5 配置 A>0，脚本已可复现"],
+  "nearest_prior": [
+   {"work": "PQQP 官方代码", "delta": "需 A100/大模型；我们提供 CPU 可跑的最小复现"}
+  ],
+  "why_not_plain_combination": "这是工程增量，不是机制创新。",
+  "non_additive_prediction": "不适用（无新机制预测）。",
+  "competing_explanation": "复现结果可能与原论文不一致（无校准、无补偿），从而不构成有效复现。",
+  "discriminating_test": "与官方脚本在相同设置下对齐 PPL 趋势。",
+  "kill_criterion": "若与官方趋势不一致，则降级为'独立观察'而非复现。",
+  "boundary": "小模型、无校准，仅趋势可比。"
+ },
+ {
+  "id": "C5",
+  "title": "顺序决策的免训练预测器：从单次前向统计预测 A 的符号",
+  "claim": "用一次前向得到的统计量（零值率 z、最大元存活率 ρ、掩码翻转率 flip）预测顺序优势的符号与量级，避免跑两种顺序。",
+  "angle": "data-driven",
+  "impact": 70,
+  "effort": 45,
+  "novelty": 60,
+  "feasibility": 70,
+  "evidence_own": ["M2: flip 与 Δ 的相关仅 −0.07（单变量失败）", "S0: ρ 与尺度项关系成立（单变量成功）"],
+  "nearest_prior": [
+   {"work": "PQQP", "delta": "其要求跑两种顺序才能得 A；我们试图免跑"},
+   {"work": "Wanda/SparseGPT 的 saliency 统计", "delta": "它们用统计量选剪枝掩码，不用来预测顺序"}
+  ],
+  "why_not_plain_combination": "把'量化器统计量'用作'顺序决策变量'是新用途，不是把两个工具拼起来。",
+  "non_additive_prediction": "预测多变量组合（z 与 ρ 的乘积项）显著优于任一单变量；单变量已知失败（flip）。",
+  "competing_explanation": "A 可能主要由层间传播决定，任何单层统计量都不足以预测。",
+  "discriminating_test": "留出 5 个配置，用 z、ρ、flip 拟合 A，测样本外 Spearman；若 <0.5 则失败。",
+  "kill_criterion": "样本外 |Spearman|<0.5 → 本条死。",
+  "boundary": "仅同架构同量级模型内可迁移。"
+ },
+ {
+  "id": "C6",
+  "title": "联合压缩顺序的反例搜索：A<0 是否存在且可复现",
+  "claim": "PQQP 报告顺序优势恒非负。我们系统搜索 A<0 的条件（剪枝器×位宽×剪枝比×组大小×校准集），若存在稳定反例则其假设的普适性被限界；若不存在则给出首个'无反例'的经验边界——两者都是有价值的结果。",
+  "angle": "gap-driven",
+  "impact": 65,
+  "effort": 55,
+  "novelty": 50,
+  "feasibility": 75,
+  "evidence_own": ["M3: 5/5 配置 A>0（尚未覆盖反例搜索的完整空间）", "PQQP 附录 D.6 自认存在三类反例但未系统化"],
+  "nearest_prior": [
+   {"work": "PQQP (arXiv:2603.18426)", "delta": "其反例是附录顺带提及，未做系统搜索与边界刻画"},
+   {"work": "Harma 2025", "delta": "其结论是'量化先恒优'，与 PQQP 冲突；系统搜索可裁决两者"}
+  ],
+  "why_not_plain_combination": "不是把两篇的结论相加：两篇互相矛盾（Harma 说恒定顺序，PQQP 说随强度变），系统搜索是在裁决一个公开分歧。",
+  "non_additive_prediction": "预测反例（若存在）集中在'极低比特 + 高剪枝比'或'结构化剪枝 + 大组'，而非均匀分布。",
+  "competing_explanation": "无反例可能只是搜索空间不够大，不构成'假设成立'的证据。",
+  "discriminating_test": "预注册网格（≥40 配置），报告反例率与置信区间；空结果也须给功效分析。",
+  "kill_criterion": "若网格覆盖不足（功效 <0.8）则结论不可用；若反例率与随机波动不可区分则降级。",
+  "boundary": "限于可跑的模型规模与量化器族，不外推到 70B。"
+ },
+ {
+  "id": "C7",
+  "title": "把因果中介分析搬进压缩：A 的通道归因",
+  "claim": "顺序优势 A 由尺度通道、判据通道、层间传播三路中介产生。用因果中介分析（natural direct/indirect effects）在权重级做受控干预（固定掩码/固定尺度/固定层序），可把 A 分解为可检验的中介效应，而非相关性归因。",
+  "angle": "method-transfer",
+  "impact": 72,
+  "effort": 70,
+  "novelty": 65,
+  "feasibility": 50,
+  "evidence_own": ["M1: 尺度通道实测≈0（三剪枝器 ρ≈1）", "M2: 判据通道与 Δ 相关 −0.07（单变量失败）", "M3: 层间传播量级远超逐层误差差"],
+  "nearest_prior": [
+   {"work": "PQQP Assumption 1", "delta": "其假设层间独立，未做中介归因；中介分析正是检验该假设的工具"},
+   {"work": "因果推断在 NLP 可解释性中的中介分析", "delta": "尚未用于压缩顺序问题"}
+  ],
+  "why_not_plain_combination": "机制 delta：把'误差分解'从代数恒等式升级为可识别的因果中介量，能区分'同向抵消'与'独立通道'。",
+  "non_additive_prediction": "预测三路中介效应之和显著小于总效应（存在交互项），即通道非可加——这直接反驳 PQQP 的加性声称。",
+  "competing_explanation": "中介分析在非线性系统里识别假设强（序贯可忽略性）可能不成立。",
+  "discriminating_test": "固定掩码 vs 固定尺度 vs 固定层序三组干预，估计 NDE/NIE；若 NIE 之和 ≈ 总效应则加性成立。",
+  "kill_criterion": "若干预不可实现（无法固定某一通道而保持其余不变），则退化为相关性分析，本条死。",
+  "boundary": "依赖层间可分离性；对残差流强耦合模型可能失效。"
+ }
+]

@@ -1,0 +1,19 @@
+{
+ "schema": "light.result_card.v1",
+ "claim_id": "C9",
+ "decision": "CLAIM_READY",
+ "language": {
+  "strength": "DEMONSTRATES"
+ },
+ "guardrail_analysis": {
+  "required": false,
+  "not_applicable_rationale": "本 claim 属于部署测量/统计结果，无数值型 counter-metric guardrail 适用；对应边界已在稿件 §6 Limitations 披露。"
+ },
+ "provenance": {
+  "source_artifact": "experiments/post/batch_noop.md",
+  "sha256": "277a7940d2b51dcc907ccd7344139f3e5d99b3ba6dbf84f5137a945320000ba9",
+  "computed_at": "2026-11-28T10:00:00+08:00",
+  "owner_skill": "result-analysis",
+  "analysis_code": "code/analyze_stats.py, code/build_tables.py, code/analyze_repeat.py, code/compare_norm.py, code/check_batch_noop.py"
+ }
+}

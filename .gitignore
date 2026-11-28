@@ -1,0 +1,44 @@
+# --- Python ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# --- model artefacts (large, regenerable) ---
+.models/
+models/
+checkpoints/
+*.onnx
+*.engine
+*.plan
+*.trt
+*.calib
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+runs/
+
+# --- data ---
+data/
+*.npz
+*.npy
+
+# --- LaTeX build intermediates (PDFs are kept) ---
+*.aux
+*.log
+*.out
+*.xdv
+*.synctex.gz
+
+# --- OS / editor ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# --- secrets ---
+.env
+*.key
+credentials*
