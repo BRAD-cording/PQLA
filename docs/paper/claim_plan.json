@@ -2,7 +2,7 @@
  "schema": "light.paper_claims.v1",
  "project": "pqqp-overlap deployment audit",
  "draft_path": "docs/paper/01-draft.md",
- "draft_sha256": "2995938d10e36d24bc475148182243ca02a6a747607d31d83774b205f8411a84",
+ "draft_sha256": "27c73a522217f9052bf69e3cc201d30662403db94854636965df7897984b9597",
  "venue": {
   "name": "Journal of Real-Time Image Processing (JRTIP, Springer) - primary target",
   "requirements_source": "https://link.springer.com/journal/11554/aims-and-scope (checked 2026-11-28); 12-page double-column limit",

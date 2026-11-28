@@ -521,29 +521,28 @@ we therefore report equivalence at that stated margin, conditional on these fixe
 
 ## 6 Limitations
 
-**Hardware and toolchain.** Four device units covering two SM generations and two TensorRT versions, all from one
-vendor; no datacentre-class accelerator was available, and different runtimes may reorder our conclusions. Board
-power is measured at the module rather than the wall, so absolute energy figures are not comparable across setups.
+**Hardware and toolchain.** Our four device units cover two SM generations and two TensorRT versions, all from one
+vendor; results on a datacentre accelerator, or on another vendor's runtime, may differ. Board power is measured at
+the module rather than at the wall, so the absolute energy figures are comparable within this setup but not across
+setups.
 
-**Asymmetry between the two controls.** The explicit Q/DQ evidence exists for the ViT only: the ResNet-18 Q/DQ
-graph was rejected by the TensorRT parser at a convolution weight dequantiser, so the CNN side of the comparison
-rests on the implicit path. The entropy-calibrator control is reported as an engine-size ratio without a
-layer-by-layer dump.
+**Asymmetry between the two controls.** The explicit Q/DQ evidence exists for the ViT only: the ResNet-18 Q/DQ graph
+was rejected by the TensorRT parser at a convolution weight dequantiser, so the CNN side of the comparison rests on
+the implicit path. The entropy-calibrator control is reported as an engine-size ratio without a layer-by-layer dump.
 
-**Model family.** Two ResNets and a compact transformer family; we add three standard `timm` models for the engine
-audit only, so the accuracy and latency results do not cover DeiT or Swin at full scale. No retrained 2:4 model was
-produced, so the sparsity section is a cheap-path control rather than a verdict on sparsity.
+**Model family.** Two ResNets and a compact transformer family; three standard `timm` models enter the engine audit
+only, so the accuracy and latency results do not cover DeiT or Swin at full scale. The sparsity branch builds on
+weights that were not retrained, so it measures the cheap path rather than the ceiling of 2:4 sparsity.
 
-**Measurement scope.** Latencies are specific to 28×28 inputs and to TensorRT 10.16.1.11 (workstation) and 10.3.0
-(edge); preprocessing's 3–5% share is a property of this input size, and would not transfer to 224×224.
+**Measurement and statistics.** Latencies are specific to 28x28 inputs and to TensorRT 10.16.1.11 (workstation) and
+10.3.0 (edge); the 3-5% preprocessing share is a property of this input size and would not transfer to 224x224. Six to
+nine paired runs per cell bound the detectable effect to a few tenths of a point for most datasets but not for
+BreastMNIST or RetinaMNIST; the equivalence margin is one percentage point and no smaller margin is claimed, and the
+edge runs use a single seed.
 
-**Statistical scope.** Six to nine paired runs per cell bound the detectable effect to a few tenths of a point for
-most datasets but not for BreastMNIST or RetinaMNIST; the equivalence margin is one percentage point, and no
-smaller margin is claimed. Edge runs use a single seed.
-
-**Study design.** The speedup and accuracy criteria were settled after a 10-epoch pilot rather than pre-registered,
-and the seed aggregation is descriptive: clustering by dataset leaves every conclusion unchanged, but the reported
-intervals are spreads across runs, not population intervals over datasets.
+**Study design.** The speedup and accuracy criteria were fixed before the final measurement sweep but were not
+pre-registered, and the seed aggregation is descriptive: clustering by dataset leaves every conclusion unchanged, but
+the reported intervals are spreads across runs rather than population intervals over datasets.
 
 ## 7 Conclusion
 

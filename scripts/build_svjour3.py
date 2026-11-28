@@ -234,6 +234,9 @@ tex += "\\begin{abstract}\n" + abstract + "\n\\keywords{" + kw + "}\n\\end{abstr
 tex += body + "\n\n" + bib + "\n\\end{document}\n"
 
 # svjour3 prints "Fig. N" / "Table N" itself: drop the duplicated label from the caption text
+# leave the extension off so graphicx can pick Fig1.pdf (pdftex) or Fig1.eps (source package)
+tex = re.sub(r"(\\includegraphics\[[^\]]*\]\{[^}]+?)\.(?:pdf|png|eps)\}", r"\1}", tex)
+
 tex = re.sub(r"\\caption\{\\textbf\{(?:Fig\.|Table)\s+\d+[a-z]?\.?\}\s*", r"\\caption{", tex)
 
 io.open(OUT, "w", encoding="utf-8", newline="\n").write(tex)
