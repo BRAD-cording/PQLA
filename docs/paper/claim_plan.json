@@ -2,7 +2,7 @@
  "schema": "light.paper_claims.v1",
  "project": "pqqp-overlap deployment audit",
  "draft_path": "docs/paper/01-draft.md",
- "draft_sha256": "e500d51e7a014077b11e1a2d58e1e4449dd5f319b13af25980526633acd8ba3f",
+ "draft_sha256": "567bb1c93bb51290c20aad29db3caf717e1dfe277f6d7d2364adbf89b31593f5",
  "venue": {
   "name": "Journal of Real-Time Image Processing (JRTIP, Springer) - primary target",
   "requirements_source": "https://link.springer.com/journal/11554/aims-and-scope (checked 2026-11-28); 12-page double-column limit",
@@ -94,6 +94,16 @@
    "path": "experiments/post/batch_noop.md",
    "role": "statistical_evidence",
    "sha256": "277a7940d2b51dcc907ccd7344139f3e5d99b3ba6dbf84f5137a945320000ba9",
+   "run": "",
+   "commit": "",
+   "owner": "result-analysis",
+   "captured_at": "2026-11-28T10:00:00+08:00"
+  },
+  {
+   "artifact_id": "ev-e-C10",
+   "path": "experiments/qdq_control_summary.json",
+   "role": "statistical_evidence",
+   "sha256": "7fd400a406d3a4f0f95b23253f4ca3025c0f2032eb061dc714b5f48c0d552ab8",
    "run": "",
    "commit": "",
    "owner": "result-analysis",
@@ -235,7 +245,7 @@
   },
   {
    "claim_id": "C5",
-   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end latency.",
+   "text": "On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end\nlatency.",
    "locator": "docs/paper/01-draft.md",
    "claim_type": "RESULT",
    "evidence_claim_ids": [
@@ -367,7 +377,7 @@
   },
   {
    "claim_id": "C9",
-   "text": "for every vision transformer we built it does not quantize at all - engine size is unchanged across eight topologies and three standard timm models, layer-by-layer inspection finds no INT8 tensors, and the pattern reproduces on two TensorRT versions and three devices.",
+   "text": "for every vision transformer we built it silently returns an FP32 engine - size unchanged, zero INT8\ntensors.",
    "locator": "docs/paper/01-draft.md",
    "claim_type": "RESULT",
    "evidence_claim_ids": [
@@ -380,6 +390,39 @@
     "claim_id": "C9",
     "locator": "docs/paper/cards/C9.json",
     "sha256": "924dc5c554c1cb52d10537f996de8f2cb980aafda4887ab463becccc8f4fb25c",
+    "decision": "CLAIM_READY",
+    "language_strength": "DEMONSTRATES",
+    "guardrail_summary": {
+     "required": false,
+     "status": "PASS",
+     "claim_impact": "无数值 guardrail；边界见 §6",
+     "not_applicable_rationale": "见卡片 guardrail_analysis"
+    }
+   },
+   "sections": [
+    "results"
+   ],
+   "citation_candidates": [],
+   "figure_requirements": [],
+   "limitations": [
+    "see manuscript §6"
+   ]
+  },
+  {
+   "claim_id": "C10",
+   "text": "the same network under an explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors",
+   "locator": "docs/paper/01-draft.md",
+   "claim_type": "RESULT",
+   "evidence_claim_ids": [
+    "e-C10"
+   ],
+   "source_locators": [
+    "experiments/qdq_control_summary.json#sha256:7fd400a406d3"
+   ],
+   "result_card": {
+    "claim_id": "C10",
+    "locator": "docs/paper/cards/C10.json",
+    "sha256": "f68767aaa469d0d0e94150f81165edd36f5b4c7c84a1273910aae193bfd52332",
     "decision": "CLAIM_READY",
     "language_strength": "DEMONSTRATES",
     "guardrail_summary": {

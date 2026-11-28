@@ -1,4 +1,4 @@
-# When Does Compression Pay Off? A TensorRT Audit of Precision Ladders for Lightweight Medical Image Classifiers
+# When Does Compression Pay Off? A TensorRT Audit of Implicit and Explicit INT8 Paths for Lightweight Medical Image Classifiers
 
 **Yibo Zhang** (corresponding author), **Muhammad Syafiq bin Mohd Pozi**, **Osman B Ghazali**
 
@@ -16,10 +16,27 @@ Corresponding author email: zhang_yibo@ahsgs.uum.edu.my
 
 ## Abstract
 
-Deploying a medical image classifier to an edge device usually means compressing it: FP16, then INT8, then perhaps structured sparsity, under the assumption that each step buys speed at a small, predictable accuracy cost. We audit that assumption end-to-end for nine MedMNIST v2 datasets, three architectures (two ResNets and a compact vision transformer), and four serving paths built with TensorRT, on an RTX 4090 D workstation, a Jetson Orin Nano Super, and an RTX 4060 Laptop GPU. *FP16 is the reliable gain*: 2.94× (95% CI [2.91, 2.98]) for ResNet-18, 2.57× [2.54, 2.61] for ResNet-50 and 1.39× [1.29, 1.50] for the ViT, over 27 runs per architecture. *INT8 is not a guaranteed second step*: for the CNNs it quantizes (engine-size ratio 0.16 and 0.21) and yields 4.06× and 2.94×, but for every vision transformer we built it does not quantize at all - engine size is unchanged across eight topologies and three standard timm models, layer-by-layer inspection finds no INT8 tensors, and the pattern reproduces on two TensorRT versions and three devices. The 0.91× we first measured is therefore an artifact of the quantizer declining to act. *Accuracy*: no comparison survived Benjamini-Hochberg correction, and 17 of 18 cells are equivalent within one percentage point under TOST. On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end latency. We recommend reporting the engine-size ratio alongside any INT8 speedup.
+Deploying a medical image classifier to an edge device usually means compressing it: FP16, then INT8, then
+perhaps structured sparsity, under the assumption that each step buys speed at a small, predictable accuracy cost. We
+audit that assumption end-to-end for nine MedMNIST v2 datasets, three architectures (two ResNets and a compact vision
+transformer), and four serving paths built with TensorRT, on an RTX 4090 D workstation, a Jetson Orin Nano Super, and
+an RTX 4060 Laptop GPU.
+
+*FP16 is the reliable gain*: 2.94× (95% CI [2.91, 2.98]) for ResNet-18, 2.57× [2.54, 2.61] for ResNet-50 and 1.39×
+[1.29, 1.50] for the ViT, over 27 runs per architecture. *INT8 is not a guaranteed second step, and the failure is
+locatable*: for the CNNs the implicit calibration path quantizes (engine-size ratio 0.16 and 0.21) and yields 4.06×
+and 2.94×, but for every vision transformer we built it silently returns an FP32 engine - size unchanged, zero INT8
+tensors. Two controls place the fault in that path rather than in the architecture: an entropy calibrator changes
+nothing (ratio 0.999), while the same network under an explicit symmetric Q/DQ graph quantizes to 206 INT8 tensors
+(engine 0.38×). *Accuracy*: no comparison survived Benjamini-Hochberg correction, and 17 of 18 cells lie within one
+percentage point under TOST.
+
+On the edge, FP16 gives 1.60× with 58% lower energy for ResNet-18, with preprocessing only 3-5% of end-to-end
+latency. Report the engine-size ratio before any INT8 speedup; if it is near one, use explicit Q/DQ.
 
 **Keywords**: edge deployment; TensorRT; post-training quantization; INT8; medical image classification; deployment
 audit
+
 
 
 ---
@@ -57,10 +74,10 @@ Our contributions are three.
 1. **A reproducible ladder audit.** 81 workstation runs (9 datasets × 3 architectures × 3 seeds) plus a 2:4 sparsity
    control, repeated engine builds for the latency subset, and the same audit re-executed on four device units
    (two RTX 4090 D, one RTX 4060 Laptop, one Jetson Orin Nano Super) under two TensorRT versions.
-2. **A negative result with a mechanism, and a check that costs nothing.** INT8 does not quantize any of the eleven
-   vision transformers we built: engine size is unchanged, a layer-by-layer inspection finds no INT8 tensors, and the
-   behaviour reproduces across devices and runtime versions, while the same pipeline quantizes both ResNets. We
-   propose the engine-size ratio as a necessary precondition for interpreting any INT8 latency number.
+2. **Where the INT8 failure lives, and a check that costs nothing.** The implicit calibration path silently returns
+   FP32 engines for every transformer we built (size unchanged, zero INT8 tensors), while an explicit symmetric Q/DQ
+   graph quantizes the same ViT to 206 INT8 tensors at 0.38× and an entropy calibrator changes nothing. The failure is
+   therefore in the implicit path, not in the architecture. The engine-size ratio flags it in one comparison.
 3. **An accuracy statement that is stated as what it is.** No comparison survives Benjamini–Hochberg correction, and
    a pre-specified equivalence test places 17 of 18 cells within one percentage point; we report this as equivalence
    at a stated margin, not as proof of zero change. Edge and energy measurements complete the ladder.
@@ -270,7 +287,7 @@ Two observations (Fig. 1). First, FP16 is a large and tightly bounded gain for a
 ResNet-18 > ResNet-50 > ViT is stable across seeds and datasets. Second, the INT8 column is only interpretable for the
 CNNs, and even there it is not a uniform multiplier: 4.06× for ResNet-18 versus 2.94× for ResNet-50.
 
-### 4.2 INT8 does not quantize the ViT
+### 4.2 The implicit INT8 path silently leaves the ViT in FP32
 
 Table 2 is the central negative result.
 
@@ -310,8 +327,29 @@ categorical: the ResNet-18 engine contains 21 INT8 convolution layers (`CaskConv
 `int8`; the ViT engine contains **zero `int8` tensors** and 194 `float32` tensors, i.e. every layer runs in FP32.
 TensorRT logs a missing dynamic range on a positional-embedding broadcast tensor in the first build; after
 retraining that tensor receives a scale and the engine is *still* FP32-only, so the missing scale is not the whole
-story. The defensible claim is the observable one: **for this ViT topology, TensorRT elects non-integer tactics and
-the resulting engine quantizes no weights**. We do not claim to know TensorRT's internal heuristic.
+story. The observable claim is therefore precise: **the implicit calibration path produces an engine with no quantized
+weights for this ViT topology**. Whether the obstacle is the architecture or the path is what the next two controls
+decide (Table 2d).
+
+Swapping the calibrator from MinMax to Entropy changes nothing (ratio 0.999), so calibration quality is not the
+cause. Converting the network to an explicit symmetric INT8 Q/DQ graph does: the engine is **0.379x** the FP32
+engine and holds **206 `int8` tensors against 84 `float32`**. The ViT quantizes. So the finding is neither
+"transformers cannot be quantized" nor "TensorRT refuses this graph": **the implicit path can return an all-FP32
+engine without raising an error**, and a request for `BuilderFlag.INT8` is not evidence that INT8 happened.
+
+**Table 2d. Control battery, same ONNX export and TensorRT version; only the quantization path changes
+(BloodMNIST, batch 1).**
+
+| Build | Path | Engine / FP32 | INT8 tensors | Quantized |
+| --- | --- | ---: | ---: | --- |
+| implicit, MinMax | `BuilderFlag.INT8` + calibrator | 1.000 | 0 | no |
+| implicit, Entropy | `BuilderFlag.INT8` + calibrator | 0.999 | - | no |
+| explicit Q/DQ | ONNX Runtime QDQ + `BuilderFlag.INT8` | **0.379** | **206** | **yes** |
+| ResNet-18, implicit, Entropy | `BuilderFlag.INT8` + calibrator | 0.159 | - | yes |
+| ResNet-18, explicit Q/DQ | ONNX Runtime QDQ + `BuilderFlag.INT8` | parse rejected | - | not obtained |
+
+The last row is an asymmetry, not a result: TensorRT rejected that graph at a convolution weight dequantiser, so the
+explicit-path evidence exists for the ViT only and the CNN comparison rests on the implicit path.
 
 ![Figure 3](figures/fig2_vit_ratio.png)
 
@@ -473,8 +511,9 @@ effect, and it is invisible in the headline latency table.
    accuracy change.
 2. **Before believing any INT8 number, check the engine size.** If `size(INT8)/size(FP32) > 0.9`, the run has not
    quantized the weights and its latency says nothing about INT8.
-3. **Do not generalize an INT8 result across architecture families on one device.** On the same GPU, same runtime,
-   same ISA, two CNNs quantized and one transformer did not.
+3. **If the ratio is near one, rebuild through explicit Q/DQ.** On the same GPU, runtime and ISA, the implicit
+   route left one transformer in FP32 while the explicit route quantized it; do not conclude that the architecture
+   cannot be quantized.
 4. **Measure end-to-end at least once.** Preprocessing was small here (3–5%), but that is a property of 28×28 inputs;
    at 224×224 the same pipeline could invert the ranking.
 5. **Treat sparsity as requiring retraining**, not as a free third rung.
@@ -484,15 +523,16 @@ are not portable across differing integer kernels. Our ViT case adds a failure t
 scales present, where no weights end up quantized. The practical implication is that
 "portable scales" is not sufficient for a trustworthy INT8 claim; an engine-size assertion is needed as well.
 
-**Why the ViT behaves this way (and what we do not claim).** We can state the observable: the ViT engine contains no
-quantized weights and its logits are numerically unchanged. We cannot state the cause with confidence — the initial
-build named a missing dynamic range on a broadcast tensor, but after retraining the scale exists and the engine is
-still unchanged. We therefore frame the finding as a tooling hazard to be detected, not a hardware or architectural
-law.
+**What the ViT case indicates.** The control battery puts the cause at the level of the path, not the
+architecture: the implicit calibration route returns an all-FP32 engine, an entropy calibrator does not change that,
+and the explicit Q/DQ route quantizes the same network to 206 INT8 tensors. We therefore do not claim a hardware or
+architectural law; we claim a failure mode of one automated route that raises no error, plus the check that exposes
+it.
 
-**Threats to the accuracy statement.** Nine runs per cell bound the typical effect to a few tenths of a point. That
-is enough to rule out the kind of degradation usually feared from INT8 on these datasets, but it is not an
-equivalence test, and we do not phrase it as one.
+**Threats to the accuracy statement.** Nine runs per cell bound the typical effect to a few tenths of a point, which
+rules out the degradation usually feared from INT8 on these datasets. The equivalence margin was fixed after a pilot
+rather than pre-registered, and the intervals are spreads across runs rather than sampling intervals over datasets;
+we therefore report equivalence at that stated margin, conditional on these fixed test splits.
 
 ---
 
@@ -501,6 +541,11 @@ equivalence test, and we do not phrase it as one.
 **Hardware and toolchain.** Four device units covering two SM generations and two TensorRT versions, all from one
 vendor; no datacentre-class accelerator was available, and different runtimes may reorder our conclusions. Board
 power is measured at the module rather than the wall, so absolute energy figures are not comparable across setups.
+
+**Asymmetry between the two controls.** The explicit Q/DQ evidence exists for the ViT only: the ResNet-18 Q/DQ
+graph was rejected by the TensorRT parser at a convolution weight dequantiser, so the CNN side of the comparison
+rests on the implicit path. The entropy-calibrator control is reported as an engine-size ratio without a
+layer-by-layer dump.
 
 **Model family.** Two ResNets and a compact transformer family; we add three standard `timm` models for the engine
 audit only, so the accuracy and latency results do not cover DeiT or Swin at full scale. No retrained 2:4 model was
@@ -521,13 +566,16 @@ intervals are spreads across runs, not population intervals over datasets.
 
 Compression pays off, but not along the ladder practitioners expect. On a workstation GPU and a Jetson-class device,
 FP16 delivered every gain we could defend — 2.94×/2.57×/1.39× on three architectures, 1.60× with 58% lower energy on
-the edge — while INT8 was either a large win (4.06× for ResNet-18) or **not applied at all** (our ViT: engine size
-unchanged, logits unchanged). The accuracy cost we could detect was negligible (no comparison survived correction at
-BH correction, largest change 0.30 pp), which we report as an absence of detected difference rather than as
+the edge — while INT8 was a large win for the CNNs (4.06×) and, for the ViT, **an engine that had not been quantized
+at all**: same size, same logits. The accuracy cost we could detect was negligible (no comparison survived BH
+correction, largest change 0.30 pp), which we report as an absence of detected difference rather than as
 equivalence.
 
-The transferable artifact is a one-line precondition: report `size(INT8)/size(FP32)` before reporting an INT8
-speedup. Without it, "INT8 gave 0.91×" and "INT8 was not applied at all" are indistinguishable in a results table.
+What makes the ViT case actionable is that the failure is not in the architecture. Under an explicit symmetric Q/DQ
+graph the same network quantizes to 206 INT8 tensors at 0.38× the FP32 engine size, and an entropy calibrator leaves
+the implicit path no better; so the silent no-op belongs to the implicit calibration path, not to transformers. The
+transferable artifacts are therefore two: report `size(INT8)/size(FP32)` before reporting an INT8 speedup, and when
+it comes back near one, build the network through explicit Q/DQ instead of trusting the flag.
 
 ---
 

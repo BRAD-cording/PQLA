@@ -136,11 +136,11 @@ body = body.replace(
 # pandoc 3.x emits \pandocbounded{\includegraphics[keepaspectratio,alt={...}]{path}};
 # strip the wrapper and set an explicit width, otherwise images render at natural size.
 body = re.sub(r"\\pandocbounded\{\s*\\includegraphics\[[^\]]*\]\{([^}]*)\}\s*\}",
-              r"\\includegraphics[width=0.85\\columnwidth]{\1}", body)
+              r"\\includegraphics[width=0.70\\columnwidth]{\1}", body)
 body = re.sub(
     r"\\includegraphics(\[[^\]]*\])?\{([^}]*)\}",
     lambda m: m.group(0) if (m.group(1) or "").startswith("[width=")
-    else "\\includegraphics[width=0.85\\columnwidth]{" + m.group(2) + "}",
+    else "\\includegraphics[width=0.70\\columnwidth]{" + m.group(2) + "}",
     body)
 
 # the pipeline schematic is drawn for full page width: put it in figure* (spans both columns)
