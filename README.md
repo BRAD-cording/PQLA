@@ -5,85 +5,101 @@
 An end-to-end deployment audit of the compression ladder (FP32 → FP16 → INT8 → 2:4 sparsity) for small medical
 image classifiers, on a workstation GPU, a laptop GPU and an edge SoC.
 
-> **Headline result.** FP16 is a reliable gain (2.94× / 2.57× / 1.39× over FP32 for ResNet-18, ResNet-50 and a
-> compact ViT). INT8 is **not** a guaranteed second rung: for the two ResNets it quantizes (engine-size ratio
-> 0.16 / 0.21) and gives 4.06× / 2.94×, but for **every vision transformer we built** the engine comes out with
-> **no quantized weights at all** — engine size unchanged, zero INT8 tensors in a layer-by-layer dump — on two
-> TensorRT versions and three devices.
+## Headline result
+
+FP16 is a reliable gain: **2.94× / 2.57× / 1.39×** over FP32 for ResNet-18, ResNet-50 and a compact ViT.
+
+INT8 is **not** a guaranteed second rung, and the reason is specific. Asking TensorRT for INT8 through the
+**implicit calibration path** (`BuilderFlag.INT8` + a calibrator) silently produced an engine that is byte-for-byte
+FP32 for the ViT — while the same pipeline quantizes both ResNets (engine-size ratio 0.16–0.21).
+
+The controlled follow-up shows where the failure lives:
+
+| ViT build | engine / FP32 | INT8 tensors in the engine |
+|---|---|---|
+| implicit, MinMax calibrator | 1.000 | 0 |
+| implicit, **Entropy** calibrator | 0.999 | — |
+| **explicit symmetric INT8 Q/DQ** | **0.379** | **206 int8 / 84 float32** |
+
+So the network quantizes fine when given a well-formed symmetric Q/DQ graph; **the implicit path is what silently
+does nothing**, and swapping the calibrator does not rescue it. The practical rule follows from the same table:
+check the engine-size ratio before believing any INT8 speedup.
 
 ## The check we recommend
-
-Before interpreting any INT8 latency number, compute
 
 ```
 ratio = size(engine_INT8) / size(engine_FP32)
 ```
 
-If `ratio >= 0.9`, the builder most likely did **not** apply INT8 and the speedup you are about to report
-measures nothing. This is a **necessary** condition, not a sufficient one — see `code/audit_engine_size.py`.
+- `ratio ≈ 1.0` → nothing was quantized; the latency number says nothing about INT8. Switch to explicit Q/DQ.
+- `ratio < 0.5` → weights were quantized; confirm with a layer dump.
+
+This is a **screen**: `code/audit_engine_size.py` flags the case, `code/layer_inspect.py` confirms it.
 
 ## Repository layout
 
 ```
 code/
-  train.py               training with train-only normalization (leak fix)
-  export_onnx.py         ONNX export, opset 17
-  build_engine.py        TensorRT build: FP32 / FP16 / INT8 / 2:4 sparse
-  audit_engine_size.py   engine-size ratio detector (the recommended check)
-  layer_inspect.py       Polygraphy layer-by-layer dtype dump
-  measure.py             latency p50/p95, board power, thermal soak
-  tost_test.py           paired deltas, BH-FDR, TOST at 1 pp margin
-  vit_topology_matrix.py ViT topology sweep (patch/depth/width/pooling)
-  make_figures.py        all figures (programmatic, Okabe-Ito palette)
-experiments/             raw per-configuration JSON — every table regenerates from here
-  verify/ repeat/ batcharch9/ edge30n/ post/ calib/ manifests/
+  train.py                 training with train-only normalization (leak fix)
+  export_onnx.py           ONNX export, opset 17
+  build_engine.py          TensorRT build: FP32 / FP16 / INT8 / 2:4 sparse
+  audit_engine_size.py     engine-size ratio detector (the recommended check)
+  layer_inspect.py         Polygraphy layer-by-layer dtype dump
+  qdq_control.py           INT8 control battery: implicit MinMax / implicit Entropy / explicit Q/DQ
+  verify_qdq_engine.py     rebuilds the Q/DQ engine and counts INT8 tensors
+  measure.py               latency p50/p95, board power, thermal soak
+  tost_test.py             paired deltas, BH-FDR, TOST at 1 pp margin
+  make_figures.py          all figures (programmatic, Okabe-Ito palette)
+experiments/               raw per-configuration JSON — every table regenerates from here
+  qdq_control.json         the control battery summarised above
 docs/
-  paper/                 manuscript (Springer svjour3), figures, audit ledgers
-  repro.md               step-by-step reproduction
-  hardware.md            device and version matrix
+  paper/                   manuscript (Springer svjour3), figures, audit ledgers
+  repro.md  hardware.md    reproduction steps and the device/version matrix
 ```
 
 ## Hardware and toolchain
 
 | Device | SM | TensorRT | Role |
-| --- | --- | --- | --- |
+|---|---|---|---|
 | 2 × RTX 4090 D | 8.9 | 10.16.1.11, 10.3.0 | main measurements, unit-variance check |
-| RTX 4060 Laptop (8 GB) | 8.9 | 10.16.1.11 | independent replication |
-| Jetson Orin Nano Super | 8.7 | 10.3.0 | edge latency, power, thermal |
+| RTX 4060 Laptop (8 GB) | 8.9 | 10.16.1.11 | independent replication (engine-size audit) |
+| Jetson Orin Nano Super | 8.7 | 10.3.0 | edge latency, power, thermal (FP32/FP16 only — INT8 unavailable) |
 
 Engines are **rebuilt on every device**: TensorRT plans are not portable across SM versions or TRT releases.
 
-## Reproducing
+## Reproducing the control experiment
 
 ```bash
-pip install -r requirements.txt
-python code/train.py --dataset pathmnist --arch resnet18 --seed 0
-python code/export_onnx.py --ckpt runs/... --out model.onnx
-python code/build_engine.py --onnx model.onnx --precision int8 --calib calib.npy
-python code/audit_engine_size.py --fp32 fp32.engine --int8 int8.engine   # <- run this first
-python code/layer_inspect.py --engine int8.engine --expect int8          # <- then this
-python code/measure.py --engine int8.engine --repeat 200
+python code/qdq_control.py        # MinMax vs Entropy vs explicit Q/DQ
+python code/verify_qdq_engine.py  # rebuild the Q/DQ engine, count INT8 tensors
 ```
 
-If `audit_engine_size.py` reports `ratio >= 0.9`, stop: the INT8 number is meaningless.
+`code/qdq_control.py` handles three converter pitfalls that make TensorRT reject an ORT QDQ graph: bias tensors
+must keep a float dequantiser, every zero-point must be int8, and the graph needs `quant_pre_process`.
 
 ## Data
 
-MedMNIST v2 (CC BY 4.0), nine 2D subsets at 28×28. Normalization statistics are computed on the **training split
-only**; the paper reports the accuracy change this fix produces (+1.16 pp, 95% CI [+0.34, +1.98]).
+MedMNIST v2 (CC BY 4.0), nine 2D subsets at 28×28. Normalization statistics come from the **training split only**;
+the paper reports the accuracy change this fix produces (+1.16 pp, 95% CI [+0.34, +1.98], driven mainly by
+PathMNIST).
 
 ## Status of results
 
 | Claim | Evidence |
-| --- | --- |
+|---|---|
 | FP16 speedups | 27 runs per architecture, paired deltas, 95% CI |
-| INT8 non-application for ViTs | engine-size ratio + Polygraphy layer dump, 11 transformer instances |
-| No accuracy difference | BH-FDR 0/18 significant; TOST 17/18 within 1 pp |
+| Implicit INT8 path no-ops on the ViT | engine-size ratio 1.00 + layer dump (0 int8 / 194 float32) |
+| Explicit Q/DQ quantizes the same ViT | 206 int8 tensors, engine 0.379× |
+| Calibrator choice is not the cause | Entropy calibrator still 0.999 |
+| Accuracy: no difference detected | BH-FDR 0/18 significant; TOST 17/18 within 1 pp |
 | 2:4 sparsity is not free | 1.01–1.03× for CNNs without retraining |
+
+**Known asymmetry:** the ResNet-18 Q/DQ graph was rejected by the TensorRT parser, so the explicit-path evidence
+exists for the ViT only; the ResNet-18 comparison rests on the implicit path.
 
 ## Licence
 
-Code MIT · derived data and figures CC BY 4.0.
+Code MIT · manuscript, figures and derived measurements CC BY 4.0.
 
 ## Citation
 
